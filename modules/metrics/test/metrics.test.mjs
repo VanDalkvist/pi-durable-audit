@@ -77,6 +77,13 @@ function thread(id, entries, extra = {}) {
     parentId: null,
     present: true,
     completeness: "complete",
+    truncation: {
+      entries: false,
+      entriesFields: false,
+      unknownKind: false,
+      tasks: false,
+      ledger: false,
+    },
     entries,
     tasks: [],
     ledger: null,
@@ -184,6 +191,7 @@ test("narrow fixture: task and follow-up phases, exact metrics, deterministic ou
   assert.ok(Math.abs(facts.get("thread:1:cost.total").value - 0.012) < 1e-12);
   assert.equal(facts.get("thread:1:cost.providerReportedCount").value, 1);
   assert.equal(facts.get("thread:1:cost.catalogEstimateCount").value, 1);
+  assert.equal(facts.get("thread:1:cost.provenanceUnknownCount").value, 0);
   assert.equal(facts.get("thread:1:cost.missingCount").value, 0);
   assert.equal(facts.get("thread:1:cost.provenance").value, "mixed");
   assert.equal(facts.get("thread:1:cost.provenance").state, "observed");
@@ -547,7 +555,20 @@ test("partial thread, tasks/flags, ledger separate from entries", () => {
   };
   const result = computeMetrics(
     makeInput(
-      [thread("p", entries, { completeness: "partial", tasks, ledger })],
+      [
+        thread("p", entries, {
+          completeness: "partial",
+          truncation: {
+            entries: true,
+            entriesFields: false,
+            unknownKind: false,
+            tasks: false,
+            ledger: false,
+          },
+          tasks,
+          ledger,
+        }),
+      ],
       { status: "partial", issues: [{ code: "ENTRIES_TRUNCATED" }] },
     ),
   );
@@ -562,12 +583,17 @@ test("partial thread, tasks/flags, ledger separate from entries", () => {
   assert.equal(facts.get("phase:p:phase-1:tokens.input").state, "partial");
   assert.equal(facts.get("phase:p:phase-1:tokens.input").value, 10);
   assert.equal(facts.get("thread:p:time.wallMs").state, "partial");
-  assert.equal(facts.get("thread:p:time.wallMs").value, null);
-  assert.equal(facts.get("thread:p:time.wallMs").coverage.observed, 2);
+  assert.equal(facts.get("thread:p:time.wallMs").value, 200);
+  assert.deepEqual(facts.get("thread:p:time.wallMs").coverage, { observed: 2, total: null });
+  assert.equal(facts.get("thread:p:time.activeMs").value, 100);
+  assert.equal(facts.get("thread:p:time.waitMs").value, 100);
   assert.equal(facts.get("phase:p:phase-1:time.wallMs").state, "partial");
-  assert.equal(facts.get("phase:p:phase-1:time.wallMs").value, null);
+  assert.equal(facts.get("phase:p:phase-1:time.wallMs").value, 200);
+  assert.deepEqual(facts.get("phase:p:phase-1:time.wallMs").coverage, { observed: 2, total: null });
 
   assert.equal(facts.get("thread:p:tasks.total").value, 2);
+  assert.equal(facts.get("thread:p:tasks.total").state, "observed");
+  assert.equal(facts.get("thread:p:tasks.byStatus").state, "observed");
   assert.deepEqual(facts.get("thread:p:tasks.byStatus").value, { running: 1, terminal: 1 });
   assert.equal(facts.get("thread:p:tasks.abortRequestedCount").value, 1);
   assert.equal(facts.get("thread:p:tasks.abortRequestedUnknownCount").value, 1);
@@ -576,6 +602,7 @@ test("partial thread, tasks/flags, ledger separate from entries", () => {
   assert.equal(facts.get("total:tasks.abortRequestedCount").value, 1);
 
   // Ledger stays separate: entry tokens do not include 500/600 ledger tokens.
+  assert.equal(facts.get("thread:p:ledger.present").state, "observed");
   assert.equal(facts.get("thread:p:ledger.present").value, true);
   assert.equal(facts.get("thread:p:ledger.modelUsages.count").value, 1);
   assert.equal(facts.get("thread:p:ledger.toolUsages.count").value, 0);
@@ -745,7 +772,13 @@ test("unterminated and interrupted phases keep range metrics and mark boundaries
   assert.equal(facts.get("phase:u:phase-2:entries.total").value, 2);
   assert.equal(facts.get("phase:u:phase-2:entries.assistant").value, 1);
   assert.equal(facts.get("phase:u:phase-2:time.wallMs").state, "partial");
-  assert.equal(facts.get("phase:u:phase-2:time.wallMs").value, null);
+  assert.equal(facts.get("phase:u:phase-2:time.wallMs").value, 20);
+  assert.equal(facts.get("phase:u:phase-2:time.activeMs").value, 10);
+  assert.equal(facts.get("phase:u:phase-2:time.waitMs").value, 10);
+  assert.deepEqual(facts.get("phase:u:phase-2:time.wallMs").coverage, {
+    observed: 2,
+    total: null,
+  });
   assert.equal(facts.get("phase:u:phase-3:entries.total").value, 2);
 
   const unterminated = computeMetrics(
@@ -811,6 +844,330 @@ test("empty thread list is partial with an explicit issue, never empty success",
     assert.equal(facts.get(metric).value, null, metric);
   }
   assertFactShape(result);
+});
+
+test("tasks-only truncation on 150/80 tasks keeps entries, time and phases observed", () => {
+  const makeTasks = (prefix, count) =>
+    Array.from({ length: count }, (_, index) => ({
+      id: `${prefix}-${index + 1}`,
+      status: ["terminal", "completed", "running"][index % 3],
+      startedAt: index,
+      endedAt: index % 2 === 0 ? index + 1 : null,
+      abortRequested: index % 5 === 0 ? true : index % 5 === 1 ? null : false,
+      background: index % 4 === 0 ? true : null,
+    }));
+  const entriesMain = [inputEntry("m-i", 0), assistant("m-a", 10, 10)];
+  const entriesFork = [inputEntry("f-i", 100), assistant("f-a", 110, 10)];
+  const mainAll = makeTasks("m-t", 150);
+  const forkAll = makeTasks("f-t", 80);
+
+  // Sufficient limit: both task sets fully preserved and observed.
+  const complete = computeMetrics(
+    makeInput([
+      thread("main", entriesMain, { tasks: mainAll }),
+      thread("fork", entriesFork, { tasks: forkAll }),
+    ]),
+  );
+  assert.equal(complete.status, "ok");
+  assert.deepEqual(complete.issues, []);
+  const cf = byId(complete);
+  assert.equal(cf.get("thread:main:tasks.total").state, "observed");
+  assert.equal(cf.get("thread:main:tasks.total").value, 150);
+  assert.equal(cf.get("thread:fork:tasks.total").state, "observed");
+  assert.equal(cf.get("thread:fork:tasks.total").value, 80);
+  assert.equal(cf.get("total:tasks.total").state, "observed");
+  assert.equal(cf.get("total:tasks.total").value, 230);
+  assert.equal(cf.get("thread:main:time.wallMs").state, "observed");
+
+  // Truncated tasks at 64: overall partial/tasks partial, independent domains stay observed.
+  const cutTruncation = {
+    entries: false,
+    entriesFields: false,
+    unknownKind: false,
+    tasks: true,
+    ledger: false,
+  };
+  const result = computeMetrics(
+    makeInput(
+      [
+        thread("main", entriesMain, {
+          completeness: "partial",
+          truncation: cutTruncation,
+          tasks: mainAll.slice(0, 64),
+        }),
+        thread("fork", entriesFork, {
+          completeness: "partial",
+          truncation: cutTruncation,
+          tasks: forkAll.slice(0, 64),
+        }),
+      ],
+      { status: "partial", issues: [{ code: "TASKS_TRUNCATED" }] },
+    ),
+  );
+  assert.equal(result.status, "partial");
+  assert.deepEqual(result.issues, [{ code: "TASKS_TRUNCATED" }]);
+  for (const [id, endTimestamp] of [
+    ["main", 20],
+    ["fork", 120],
+  ]) {
+    const summary = result.threads.find((item) => item.id === id);
+    assert.equal(summary.phases.length, 1);
+    assert.equal(summary.phases[0].completeness, "complete", id);
+    assert.equal(summary.phases[0].endStatus, "final-stop", id);
+    assert.equal(summary.phases[0].endTimestamp, endTimestamp, id);
+    assert.equal(summary.phases[0].durationMs, 20, id);
+  }
+  const facts = byId(result);
+  for (const id of ["main", "fork"]) {
+    assert.equal(facts.get(`thread:${id}:entries.total`).state, "observed", id);
+    assert.equal(facts.get(`thread:${id}:tokens.input`).state, "observed", id);
+    assert.equal(facts.get(`thread:${id}:tokens.totalTokens`).state, "observed", id);
+    assert.equal(facts.get(`thread:${id}:cost.total`).state, "observed", id);
+    assert.equal(facts.get(`thread:${id}:time.wallMs`).state, "observed", id);
+    assert.equal(facts.get(`thread:${id}:time.wallMs`).value, 20, id);
+    assert.equal(facts.get(`thread:${id}:time.activeMs`).value, 10, id);
+    assert.equal(facts.get(`thread:${id}:time.waitMs`).value, 10, id);
+    assert.equal(facts.get(`phase:${id}:phase-1:time.wallMs`).state, "observed", id);
+    assert.equal(facts.get(`phase:${id}:phase-1:time.wallMs`).value, 20, id);
+    assert.equal(facts.get(`thread:${id}:tasks.total`).state, "partial", id);
+    assert.equal(facts.get(`thread:${id}:tasks.total`).value, 64, id);
+  }
+  assert.equal(result.threads.find((item) => item.id === "main").phases.length, 1);
+  assert.equal(facts.get("thread:main:tokens.totalTokens").value, 18);
+  assert.equal(facts.get("thread:fork:tokens.totalTokens").value, 18);
+  assert.ok(Math.abs(facts.get("thread:main:cost.total").value - 0.01) < 1e-12);
+
+  // Total scope: entry/time totals observed; task total partial.
+  assert.equal(facts.get("total:entries.total").state, "observed");
+  assert.equal(facts.get("total:entries.total").value, 4);
+  assert.equal(facts.get("total:tokens.input").state, "observed");
+  assert.equal(facts.get("total:tokens.input").value, 20);
+  assert.equal(facts.get("total:time.wallMs").state, "observed");
+  assert.equal(facts.get("total:time.wallMs").value, 120);
+  assert.equal(facts.get("total:time.activeMs").value, 20);
+  assert.equal(facts.get("total:time.waitMs").value, 100);
+  assert.equal(facts.get("total:tasks.total").state, "partial");
+  assert.equal(facts.get("total:tasks.total").value, 128);
+});
+
+test("entries truncation partials entries/time/tokens but leaves complete tasks observed", () => {
+  const entries = [inputEntry("e1", 1000), assistant("e2", 1100, 100)];
+  const tasks = [
+    { id: "t1", status: "terminal", startedAt: 900, endedAt: 950, abortRequested: true, background: true },
+    { id: "t2", status: "running", startedAt: 960, endedAt: null, abortRequested: null, background: null },
+  ];
+  const ledger = {
+    present: true,
+    timeKnown: false,
+    comparableToEntries: false,
+    modelUsages: [usage({ totalTokens: 600 })],
+    toolUsages: [],
+  };
+  const result = computeMetrics(
+    makeInput(
+      [
+        thread("cut", entries, {
+          completeness: "partial",
+          truncation: {
+            entries: true,
+            entriesFields: false,
+            unknownKind: false,
+            tasks: false,
+            ledger: false,
+          },
+          tasks,
+          ledger,
+        }),
+      ],
+      { status: "partial", issues: [{ code: "ENTRIES_TRUNCATED" }] },
+    ),
+  );
+  assert.equal(result.status, "partial");
+  const facts = byId(result);
+  assert.equal(facts.get("thread:cut:entries.total").state, "partial");
+  assert.equal(facts.get("thread:cut:entries.total").value, 2);
+  assert.equal(facts.get("thread:cut:tokens.input").state, "partial");
+  assert.equal(facts.get("thread:cut:tokens.input").value, 10);
+  assert.equal(facts.get("thread:cut:cost.total").state, "partial");
+  assert.equal(facts.get("thread:cut:time.wallMs").state, "partial");
+  assert.equal(facts.get("thread:cut:time.wallMs").value, 200);
+  assert.deepEqual(facts.get("thread:cut:time.wallMs").coverage, {
+    observed: 2,
+    total: null,
+  });
+  assert.equal(facts.get("thread:cut:time.activeMs").value, 100);
+  assert.equal(facts.get("thread:cut:time.waitMs").value, 100);
+  assert.equal(facts.get("phase:cut:phase-1:completeness"), undefined);
+  assert.equal(result.threads[0].phases[0].completeness, "partial");
+  assert.equal(facts.get("phase:cut:phase-1:time.wallMs").state, "partial");
+  assert.equal(facts.get("phase:cut:phase-1:time.wallMs").value, 200);
+
+  assert.equal(facts.get("thread:cut:tasks.total").state, "observed");
+  assert.equal(facts.get("thread:cut:tasks.total").value, 2);
+  assert.equal(facts.get("thread:cut:ledger.present").state, "observed");
+  assert.equal(facts.get("thread:cut:ledger.present").value, true);
+  assert.equal(facts.get("total:entries.total").state, "partial");
+  assert.equal(facts.get("total:time.wallMs").state, "partial");
+  assert.equal(facts.get("total:tasks.total").state, "observed");
+});
+
+test("cost provenance counts true, false and null separately; all-null stays unknown", () => {
+  const mixed = computeMetrics(
+    makeInput([
+      thread("prov", [
+        inputEntry("p0", 0),
+        assistant("p1", 10, 5, { usage: usage({ totalFromProvider: true, costTotal: 0.1 }) }),
+        assistant("p2", 20, 5, { usage: usage({ totalFromProvider: false, costTotal: 0.2 }) }),
+        assistant("p3", 30, 5, { usage: usage({ totalFromProvider: null, costTotal: 0.3 }) }),
+      ]),
+    ]),
+  );
+  const mixedFacts = byId(mixed);
+  assert.equal(mixedFacts.get("thread:prov:cost.providerReportedCount").value, 1);
+  assert.equal(mixedFacts.get("thread:prov:cost.catalogEstimateCount").value, 1);
+  assert.equal(mixedFacts.get("thread:prov:cost.provenanceUnknownCount").value, 1);
+  assert.equal(mixedFacts.get("thread:prov:cost.missingCount").value, 0);
+  assert.ok(Math.abs(mixedFacts.get("thread:prov:cost.total").value - 0.6) < 1e-12);
+  assert.equal(mixedFacts.get("thread:prov:cost.total").state, "observed");
+  assert.equal(mixedFacts.get("thread:prov:cost.provenance").value, "mixed");
+  assert.equal(mixedFacts.get("thread:prov:cost.provenance").state, "partial");
+  assert.deepEqual(mixedFacts.get("thread:prov:cost.provenance").coverage, {
+    observed: 3,
+    total: 3,
+  });
+  assert.equal(mixedFacts.get("thread:prov:cost.payment").state, "unknown");
+  assert.equal(mixedFacts.get("thread:prov:cost.payment").value, null);
+
+  const allNull = computeMetrics(
+    makeInput([
+      thread("nullprov", [
+        inputEntry("n0", 0),
+        assistant("n1", 10, 5, { usage: usage({ totalFromProvider: null, costTotal: 0.3 }) }),
+      ]),
+    ]),
+  );
+  const nullFacts = byId(allNull);
+  assert.equal(nullFacts.get("thread:nullprov:cost.providerReportedCount").value, 0);
+  assert.equal(nullFacts.get("thread:nullprov:cost.catalogEstimateCount").value, 0);
+  assert.equal(nullFacts.get("thread:nullprov:cost.provenanceUnknownCount").value, 1);
+  assert.equal(nullFacts.get("thread:nullprov:cost.missingCount").value, 0);
+  assert.equal(nullFacts.get("thread:nullprov:cost.total").state, "observed");
+  assert.ok(Math.abs(nullFacts.get("thread:nullprov:cost.total").value - 0.3) < 1e-12);
+  assert.equal(nullFacts.get("thread:nullprov:cost.provenance").state, "unknown");
+  assert.equal(nullFacts.get("thread:nullprov:cost.provenance").value, null);
+  assert.deepEqual(nullFacts.get("thread:nullprov:cost.provenance").coverage, {
+    observed: 1,
+    total: 1,
+  });
+
+  const allTrue = computeMetrics(
+    makeInput([
+      thread("trueprov", [
+        inputEntry("t0", 0),
+        assistant("t1", 10, 5, { usage: usage({ totalFromProvider: true, costTotal: 0.4 }) }),
+      ]),
+      thread("falseprov", [
+        inputEntry("f0", 0),
+        assistant("f1", 10, 5, { usage: usage({ totalFromProvider: false, costTotal: 0.5 }) }),
+      ]),
+    ]),
+  );
+  const tf = byId(allTrue);
+  assert.equal(tf.get("thread:trueprov:cost.provenance").value, "provider");
+  assert.equal(tf.get("thread:trueprov:cost.provenance").state, "observed");
+  assert.equal(tf.get("thread:trueprov:cost.providerReportedCount").value, 1);
+  assert.equal(tf.get("thread:trueprov:cost.catalogEstimateCount").value, 0);
+  assert.equal(tf.get("thread:trueprov:cost.provenanceUnknownCount").value, 0);
+  assert.equal(tf.get("thread:falseprov:cost.provenance").value, "catalog-estimate");
+  assert.equal(tf.get("thread:falseprov:cost.provenance").state, "observed");
+  assert.equal(tf.get("thread:falseprov:cost.catalogEstimateCount").value, 1);
+  assert.equal(tf.get("thread:falseprov:cost.providerReportedCount").value, 0);
+  assert.equal(tf.get("thread:falseprov:cost.provenanceUnknownCount").value, 0);
+});
+
+test("tokens.totalFormulaMismatchCount with no assistants is not-applicable", () => {
+  const result = computeMetrics(makeInput([thread("empty-assistants", [])]));
+  const facts = byId(result);
+  const mismatch = facts.get("thread:empty-assistants:tokens.totalFormulaMismatchCount");
+  assert.equal(mismatch.state, "not-applicable");
+  assert.equal(mismatch.value, null);
+  assert.deepEqual(mismatch.coverage, { observed: 0, total: 0 });
+  assert.equal(facts.get("thread:empty-assistants:tokens.input").state, "not-applicable");
+  assert.deepEqual(facts.get("thread:empty-assistants:tokens.input").coverage, {
+    observed: 0,
+    total: 0,
+  });
+  assert.equal(facts.get("total:tokens.totalFormulaMismatchCount").state, "not-applicable");
+  assert.equal(facts.get("total:tokens.totalFormulaMismatchCount").value, null);
+});
+
+test("ledger truncation partials only ledger facts; entriesFields and unknownKind partial entries only", () => {
+  const ledger = {
+    present: true,
+    timeKnown: false,
+    comparableToEntries: false,
+    modelUsages: [usage({ totalTokens: 600 })],
+    toolUsages: [],
+  };
+  const ledgerTruncated = computeMetrics(
+    makeInput(
+      [
+        thread("led", [inputEntry("l1", 0), assistant("l2", 10, 10)], {
+          completeness: "partial",
+          truncation: {
+            entries: false,
+            entriesFields: false,
+            unknownKind: false,
+            tasks: false,
+            ledger: true,
+          },
+          ledger,
+        }),
+      ],
+      { status: "partial", issues: [{ code: "LEDGER_TRUNCATED" }] },
+    ),
+  );
+  const lf = byId(ledgerTruncated);
+  assert.equal(lf.get("thread:led:entries.total").state, "observed");
+  assert.equal(lf.get("thread:led:tokens.input").state, "observed");
+  assert.equal(lf.get("thread:led:time.wallMs").state, "observed");
+  assert.equal(lf.get("thread:led:time.wallMs").value, 20);
+  assert.equal(lf.get("thread:led:tasks.total").state, "observed");
+  assert.equal(lf.get("thread:led:ledger.present").state, "partial");
+  assert.equal(lf.get("thread:led:ledger.present").value, true);
+  assert.equal(lf.get("thread:led:ledger.modelUsages.count").state, "partial");
+  assert.equal(lf.get("thread:led:ledger.models.totalTokens").state, "partial");
+  assert.equal(lf.get("thread:led:ledger.models.totalTokens").value, 600);
+  assert.equal(lf.get("total:entries.total").state, "observed");
+  assert.equal(lf.get("total:ledger.present"), undefined);
+
+  for (const flag of ["entries", "entriesFields", "unknownKind"]) {
+    const truncation = {
+      entries: false,
+      entriesFields: false,
+      unknownKind: false,
+      tasks: false,
+      ledger: false,
+    };
+    truncation[flag] = true;
+    const result = computeMetrics(
+      makeInput(
+        [
+          thread("flag", [inputEntry("f1", 0), assistant("f2", 10, 10)], {
+            completeness: "partial",
+            truncation,
+          }),
+        ],
+        { status: "partial", issues: [{ code: "ENTRY_FIELDS_TRUNCATED" }] },
+      ),
+    );
+    const facts = byId(result);
+    assert.equal(facts.get("thread:flag:entries.total").state, "partial", flag);
+    assert.equal(facts.get("thread:flag:tokens.input").state, "partial", flag);
+    assert.equal(facts.get("thread:flag:time.wallMs").state, "partial", flag);
+    assert.equal(facts.get("thread:flag:time.wallMs").value, 20, flag);
+    assert.equal(facts.get("thread:flag:tasks.total").state, "observed", flag);
+  }
 });
 
 test("object key order independence and multi-thread deterministic totals", () => {

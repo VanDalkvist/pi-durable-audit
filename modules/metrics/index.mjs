@@ -90,6 +90,43 @@ function normalizeCompleteness(value) {
   return value === "complete" || value === "partial" ? value : "unknown";
 }
 
+function normalizeTruncation(thread) {
+  const raw = thread && typeof thread === "object" ? thread.truncation : undefined;
+  if (raw === null || raw === undefined || typeof raw !== "object") return null;
+  return {
+    entries: raw.entries === true,
+    entriesFields: raw.entriesFields === true,
+    unknownKind: raw.unknownKind === true,
+    tasks: raw.tasks === true,
+    ledger: raw.ledger === true,
+  };
+}
+
+function domainsForThread(thread, effectiveCompleteness) {
+  if (effectiveCompleteness === "unknown") {
+    return { entries: "unknown", tasks: "unknown", ledger: "unknown" };
+  }
+  const truncation = normalizeTruncation(thread);
+  if (truncation === null) {
+    return { entries: effectiveCompleteness, tasks: effectiveCompleteness, ledger: effectiveCompleteness };
+  }
+  return {
+    entries:
+      truncation.entries || truncation.entriesFields || truncation.unknownKind
+        ? "partial"
+        : "complete",
+    tasks: truncation.tasks ? "partial" : "complete",
+    ledger: truncation.ledger ? "partial" : "complete",
+  };
+}
+
+function aggregateDomain(domains) {
+  if (domains.length === 0) return "unknown";
+  if (domains.every((value) => value === "complete")) return "complete";
+  if (domains.every((value) => value === "unknown")) return "unknown";
+  return "partial";
+}
+
 function baseState(completeness) {
   if (completeness === "complete") return "observed";
   if (completeness === "partial") return "partial";
@@ -261,44 +298,66 @@ function entryInterval(entry) {
   return { eligible: true, interval: [entry.timestamp, entry.timestamp] };
 }
 
-function intervalBaseFact(scope, metric, eligible, completeness, field, method) {
+function timestampsOrdered(entries) {
+  let previous = null;
+  for (const entry of entries) {
+    if (isFiniteNumber(entry.timestamp)) {
+      if (previous !== null && entry.timestamp < previous) return false;
+      previous = entry.timestamp;
+    }
+  }
+  return true;
+}
+
+function timeFactBase(scope, metric, eligible, completeness, ordered, field, method) {
   const observed = eligible.filter((item) => item.interval !== null).length;
   const totalEligible = eligible.length;
   if (completeness === "unknown") {
-    return makeFact(scope, metric, {
-      state: "unknown",
-      basis: "derived",
-      value: null,
-      coverage: { observed, total: null },
-      field,
-      method,
-    });
+    return {
+      fact: makeFact(scope, metric, {
+        state: "unknown",
+        basis: "derived",
+        value: null,
+        coverage: { observed, total: null },
+        field,
+        method,
+      }),
+    };
   }
   if (totalEligible === 0) {
-    return makeFact(scope, metric, {
-      state: "not-applicable",
-      basis: "derived",
-      value: null,
-      coverage: { observed: 0, total: 0 },
-      field,
-      method,
-    });
+    return {
+      fact: makeFact(scope, metric, {
+        state: "not-applicable",
+        basis: "derived",
+        value: null,
+        coverage: { observed: 0, total: 0 },
+        field,
+        method,
+      }),
+    };
   }
   const total = completeness === "complete" ? totalEligible : null;
-  if (observed < totalEligible || completeness === "partial") {
-    return makeFact(scope, metric, {
-      state: "partial",
-      basis: "derived",
-      value: null,
-      coverage: { observed, total },
-      field,
-      method,
-    });
+  if (observed < totalEligible || !ordered) {
+    return {
+      fact: makeFact(scope, metric, {
+        state: "partial",
+        basis: "derived",
+        value: null,
+        coverage: { observed, total },
+        field,
+        method,
+      }),
+    };
   }
-  return null;
+  return {
+    state: completeness === "complete" ? "observed" : "partial",
+    coverage: { observed, total },
+  };
 }
 
-function computeTimeFacts(scope, completeness, entries) {
+function computeTimeFacts(scope, completeness, entries, options = {}) {
+  const singleTimeline = options.singleTimeline !== false;
+  const ordered = singleTimeline ? timestampsOrdered(entries) : true;
   const all = entries.map((entry) => ({ entry, ...entryInterval(entry) }));
   const wallEligible = all.filter((item) => item.eligible);
   const activeEligible = wallEligible.filter(
@@ -310,17 +369,18 @@ function computeTimeFacts(scope, completeness, entries) {
   const waitField = "entries[].timestamp.durationMs";
 
   const facts = [];
-  const wallBase = intervalBaseFact(
+  const wallBase = timeFactBase(
     scope,
     "time.wallMs",
     wallEligible,
     completeness,
+    ordered,
     wallField,
     METRIC_METHODS.timeWall,
   );
   let wall;
-  if (wallBase !== null) {
-    wall = wallBase;
+  if (wallBase.fact !== undefined) {
+    wall = wallBase.fact;
   } else {
     const intervals = wallEligible.map((item) => item.interval);
     let min = Infinity;
@@ -330,34 +390,35 @@ function computeTimeFacts(scope, completeness, entries) {
       if (end > max) max = end;
     }
     wall = makeFact(scope, "time.wallMs", {
-      state: "observed",
+      state: wallBase.state,
       basis: "derived",
       value: max - min,
-      coverage: { observed: intervals.length, total: intervals.length },
+      coverage: wallBase.coverage,
       field: wallField,
       method: METRIC_METHODS.timeWall,
     });
   }
   facts.push(wall);
 
-  const activeBase = intervalBaseFact(
+  const activeBase = timeFactBase(
     scope,
     "time.activeMs",
     activeEligible,
     completeness,
+    ordered,
     activeField,
     METRIC_METHODS.timeActive,
   );
   let active;
-  if (activeBase !== null) {
-    active = activeBase;
+  if (activeBase.fact !== undefined) {
+    active = activeBase.fact;
   } else {
     const intervals = activeEligible.map((item) => item.interval);
     active = makeFact(scope, "time.activeMs", {
-      state: "observed",
+      state: activeBase.state,
       basis: "derived",
       value: unionLength(intervals),
-      coverage: { observed: intervals.length, total: intervals.length },
+      coverage: activeBase.coverage,
       field: activeField,
       method: METRIC_METHODS.timeActive,
     });
@@ -386,20 +447,22 @@ function computeTimeFacts(scope, completeness, entries) {
       field: waitField,
       method: METRIC_METHODS.timeWait,
     });
-  } else if (wall.state === "partial" || active.state === "partial") {
+  } else if (wall.value !== null && active.value !== null) {
+    const partial =
+      wall.state === "partial" || active.state === "partial" || completeness === "partial";
     wait = makeFact(scope, "time.waitMs", {
-      state: "partial",
+      state: partial ? "partial" : "observed",
       basis: "derived",
-      value: null,
+      value: wall.value - active.value,
       coverage: wall.coverage,
       field: waitField,
       method: METRIC_METHODS.timeWait,
     });
   } else {
     wait = makeFact(scope, "time.waitMs", {
-      state: "observed",
+      state: "partial",
       basis: "derived",
-      value: wall.value - active.value,
+      value: null,
       coverage: wall.coverage,
       field: waitField,
       method: METRIC_METHODS.timeWait,
@@ -409,9 +472,13 @@ function computeTimeFacts(scope, completeness, entries) {
   return facts;
 }
 
-function computeScopeFacts(scope, completeness, entries, tasks, ledger, options) {
+function computeScopeFacts(scope, domains, entries, tasks, ledger, options) {
+  const completeness = domains.entries;
+  const taskCompleteness = domains.tasks;
+  const ledgerCompleteness = domains.ledger;
   const includeTasks = options.includeTasks === true;
   const includeLedger = options.includeLedger === true;
+  const includeTime = options.includeTime !== false;
   const facts = [];
 
   const assistants = entries.filter((entry) => entry.kind === "pi.assistant");
@@ -670,22 +737,36 @@ function computeScopeFacts(scope, completeness, entries, tasks, ledger, options)
     return usage.totalTokens !== sumFinite(parts);
   }).length;
   let mismatchState;
-  if (completeness === "unknown" || presentWithTotal.length === 0) {
+  let mismatchCoverage;
+  if (completeness === "unknown") {
     mismatchState = "unknown";
+    mismatchCoverage = { observed: presentWithTotal.length, total: null };
+  } else if (assistants.length === 0) {
+    mismatchState = "not-applicable";
+    mismatchCoverage = { observed: 0, total: 0 };
+  } else if (presentWithTotal.length === 0) {
+    mismatchState = "unknown";
+    mismatchCoverage = {
+      observed: 0,
+      total: completeness === "complete" ? assistants.length : null,
+    };
   } else if (completeness === "partial" || presentWithTotal.length < assistants.length) {
     mismatchState = "partial";
+    mismatchCoverage = {
+      observed: presentWithTotal.length,
+      total: completeness === "complete" ? assistants.length : null,
+    };
   } else {
     mismatchState = "observed";
+    mismatchCoverage = { observed: assistants.length, total: assistants.length };
   }
   facts.push(
     makeFact(scope, "tokens.totalFormulaMismatchCount", {
       state: mismatchState,
       basis: "derived",
-      value: mismatchState === "unknown" ? null : mismatchCount,
-      coverage: {
-        observed: presentWithTotal.length,
-        total: completeness === "complete" ? assistants.length : null,
-      },
+      value:
+        mismatchState === "observed" || mismatchState === "partial" ? mismatchCount : null,
+      coverage: mismatchCoverage,
       field: "entries[].usage.totalTokens",
       method: METRIC_METHODS.tokensFormula,
     }),
@@ -724,6 +805,7 @@ function computeScopeFacts(scope, completeness, entries, tasks, ledger, options)
 
   let providerReported = 0;
   let catalogEstimate = 0;
+  let provenanceUnknown = 0;
   let costMissing = 0;
   for (const entry of assistants) {
     const cls = usageClass(entry);
@@ -737,9 +819,10 @@ function computeScopeFacts(scope, completeness, entries, tasks, ledger, options)
       continue;
     }
     if (entry.usage.totalFromProvider === true) providerReported += 1;
-    else catalogEstimate += 1;
+    else if (entry.usage.totalFromProvider === false) catalogEstimate += 1;
+    else provenanceUnknown += 1;
   }
-  const presentCostCount = providerReported + catalogEstimate;
+  const presentCostCount = providerReported + catalogEstimate + provenanceUnknown;
   const costCountState =
     assistants.length === 0
       ? completeness === "unknown"
@@ -761,6 +844,7 @@ function computeScopeFacts(scope, completeness, entries, tasks, ledger, options)
       "entries[].usage.totalFromProvider",
     ],
     ["cost.catalogEstimateCount", catalogEstimate, "entries[].usage.totalFromProvider"],
+    ["cost.provenanceUnknownCount", provenanceUnknown, "entries[].usage.totalFromProvider"],
     ["cost.missingCount", costMissing, "entries[].usage.costTotal"],
   ]) {
     facts.push(
@@ -781,11 +865,30 @@ function computeScopeFacts(scope, completeness, entries, tasks, ledger, options)
   if (assistants.length === 0) {
     provenanceState = completeness === "unknown" ? "unknown" : "not-applicable";
   } else if (completeness !== "unknown" && presentCostCount > 0) {
-    if (providerReported > 0 && catalogEstimate === 0) provenance = "provider";
-    else if (providerReported === 0) provenance = "catalog-estimate";
-    else provenance = "mixed";
-    provenanceState =
-      completeness === "partial" || costMissing > 0 ? "partial" : "observed";
+    if (providerReported === 0 && catalogEstimate === 0 && provenanceUnknown > 0) {
+      provenance = null;
+      provenanceState = "unknown";
+    } else {
+      if (
+        providerReported > 0 &&
+        catalogEstimate === 0 &&
+        provenanceUnknown === 0
+      ) {
+        provenance = "provider";
+      } else if (
+        catalogEstimate > 0 &&
+        providerReported === 0 &&
+        provenanceUnknown === 0
+      ) {
+        provenance = "catalog-estimate";
+      } else {
+        provenance = "mixed";
+      }
+      provenanceState =
+        completeness === "partial" || costMissing > 0 || provenanceUnknown > 0
+          ? "partial"
+          : "observed";
+    }
   }
   facts.push(
     makeFact(scope, "cost.provenance", {
@@ -813,7 +916,13 @@ function computeScopeFacts(scope, completeness, entries, tasks, ledger, options)
   );
 
   // Time from interval union (explicit methods; never human wait).
-  facts.push(...computeTimeFacts(scope, completeness, entries));
+  if (includeTime) {
+    facts.push(
+      ...computeTimeFacts(scope, completeness, entries, {
+        singleTimeline: options.singleTimeline !== false,
+      }),
+    );
+  }
 
   if (includeTasks) {
     const taskList = Array.isArray(tasks) ? tasks : [];
@@ -822,7 +931,7 @@ function computeScopeFacts(scope, completeness, entries, tasks, ledger, options)
         scope,
         "tasks.total",
         taskList.length,
-        completeness,
+        taskCompleteness,
         "tasks",
         METRIC_METHODS.tasksTotal,
       ),
@@ -832,14 +941,14 @@ function computeScopeFacts(scope, completeness, entries, tasks, ledger, options)
       const status = typeof task?.status === "string" && task.status.length > 0 ? task.status : "unknown";
       statuses.set(status, (statuses.get(status) ?? 0) + 1);
     }
-    const taskState = baseState(completeness);
+    const taskState = baseState(taskCompleteness);
     facts.push(
       makeFact(scope, "tasks.byStatus", {
         state: taskState,
         basis: "exact",
         value: taskState === "unknown" ? null : sortedCounts(statuses),
         coverage:
-          completeness === "complete"
+          taskCompleteness === "complete"
             ? { observed: taskList.length, total: taskList.length }
             : { observed: taskList.length, total: null },
         field: "tasks[].status",
@@ -866,7 +975,7 @@ function computeScopeFacts(scope, completeness, entries, tasks, ledger, options)
           metric,
           count,
           taskList.length,
-          completeness,
+          taskCompleteness,
           field,
           metric.startsWith("tasks.abortRequested")
             ? METRIC_METHODS.taskAbort
@@ -907,14 +1016,16 @@ function computeScopeFacts(scope, completeness, entries, tasks, ledger, options)
     } else {
       const modelUsages = Array.isArray(ledger.modelUsages) ? ledger.modelUsages : [];
       const toolUsages = Array.isArray(ledger.toolUsages) ? ledger.toolUsages : [];
-      const ledgerState = baseState(completeness);
+      const ledgerState = baseState(ledgerCompleteness);
       facts.push(
         makeFact(scope, "ledger.present", {
           state: ledgerState,
           basis: "exact",
           value: ledgerState === "unknown" ? null : true,
           coverage:
-            completeness === "complete" ? { observed: 1, total: 1 } : { observed: 1, total: null },
+            ledgerCompleteness === "complete"
+              ? { observed: 1, total: 1 }
+              : { observed: 1, total: null },
           field: "ledger",
           method: METRIC_METHODS.ledgerPresent,
         }),
@@ -924,7 +1035,7 @@ function computeScopeFacts(scope, completeness, entries, tasks, ledger, options)
           scope,
           "ledger.modelUsages.count",
           modelUsages.length,
-          completeness,
+          ledgerCompleteness,
           "ledger.modelUsages",
           METRIC_METHODS.ledgerCounts,
         ),
@@ -934,7 +1045,7 @@ function computeScopeFacts(scope, completeness, entries, tasks, ledger, options)
           scope,
           "ledger.toolUsages.count",
           toolUsages.length,
-          completeness,
+          ledgerCompleteness,
           "ledger.toolUsages",
           METRIC_METHODS.ledgerCounts,
         ),
@@ -949,10 +1060,10 @@ function computeScopeFacts(scope, completeness, entries, tasks, ledger, options)
           .filter((value) => isFiniteNumber(value));
         const total = usages.length;
         let state;
-        if (completeness === "unknown") state = "unknown";
+        if (ledgerCompleteness === "unknown") state = "unknown";
         else if (total === 0) state = "not-applicable";
         else if (values.length === 0) state = "unknown";
-        else if (values.length < total || completeness === "partial") state = "partial";
+        else if (values.length < total || ledgerCompleteness === "partial") state = "partial";
         else state = "observed";
         facts.push(
           makeFact(scope, `ledger.${label}.totalTokens`, {
@@ -962,7 +1073,7 @@ function computeScopeFacts(scope, completeness, entries, tasks, ledger, options)
               state === "observed" || state === "partial" ? sumFinite(values) : null,
             coverage: {
               observed: values.length,
-              total: completeness === "complete" ? total : null,
+              total: ledgerCompleteness === "complete" ? total : null,
             },
             field: `ledger.${key}[].totalTokens`,
             method: METRIC_METHODS.ledgerTotals,
@@ -975,8 +1086,8 @@ function computeScopeFacts(scope, completeness, entries, tasks, ledger, options)
   return facts;
 }
 
-function buildPhases(thread, effectiveCompleteness) {
-  if (effectiveCompleteness === "unknown") {
+function buildPhases(thread, entriesDomain) {
+  if (entriesDomain === "unknown") {
     return { phases: [], phaseEntries: [], truncated: false };
   }
   const entries = Array.isArray(thread.entries) ? thread.entries : [];
@@ -1059,7 +1170,7 @@ function buildPhases(thread, effectiveCompleteness) {
       startTimestamp !== null &&
       endTimestamp !== null &&
       ordered &&
-      effectiveCompleteness === "complete"
+      entriesDomain === "complete"
     ) {
       completeness = "complete";
     } else if (startTimestamp === null && endTimestamp === null) {
@@ -1132,6 +1243,7 @@ export function computeMetrics(input) {
 
   const facts = [];
   const threadSummaries = [];
+  const threadDomains = [];
   const allEntries = [];
   const allTasks = [];
   let phasesTruncated = false;
@@ -1145,69 +1257,71 @@ export function computeMetrics(input) {
       thread.present === true ? normalizeCompleteness(thread.completeness) : "unknown";
     if (effectiveCompleteness !== "complete") anyNonCompleteThread = true;
     if (entries.some((entry) => entry?.kind === "unknown")) anyUnknownEntryKind = true;
+    const domains = domainsForThread(thread, effectiveCompleteness);
+    threadDomains.push(domains);
     allEntries.push(...entries);
     allTasks.push(...tasks);
 
     const threadScope = { type: "thread", threadId: thread.id };
     facts.push(
-      ...computeScopeFacts(
-        threadScope,
-        effectiveCompleteness,
-        entries,
-        tasks,
-        thread.ledger ?? null,
-        { includeTasks: true, includeLedger: true },
-      ),
+      ...computeScopeFacts(threadScope, domains, entries, tasks, thread.ledger ?? null, {
+        includeTasks: true,
+        includeLedger: true,
+        includeTime: true,
+        singleTimeline: true,
+      }),
     );
 
-    const { phases, phaseEntries, truncated } = buildPhases(thread, effectiveCompleteness);
+    const { phases, phaseEntries, truncated } = buildPhases(thread, domains.entries);
     if (truncated) phasesTruncated = true;
     for (let index = 0; index < phases.length; index += 1) {
       const phase = phases[index];
       const phaseScope = { type: "phase", threadId: thread.id, phaseId: phase.id };
-      const phaseCompleteness = effectiveCompleteness;
+      const phaseDomains = {
+        entries: domains.entries,
+        tasks: "complete",
+        ledger: "complete",
+      };
       const nonTimeFacts = computeScopeFacts(
         phaseScope,
-        phaseCompleteness,
+        phaseDomains,
         phaseEntries[index],
         [],
         null,
-        { includeTasks: false, includeLedger: false },
-      ).filter((fact) => !fact.metric.startsWith("time."));
+        {
+          includeTasks: false,
+          includeLedger: false,
+          includeTime: false,
+          singleTimeline: true,
+        },
+      );
       const timeFacts = computeTimeFacts(
         phaseScope,
         phase.completeness,
         phaseEntries[index],
+        { singleTimeline: true },
       );
       facts.push(...nonTimeFacts, ...timeFacts);
     }
     threadSummaries.push({ id: thread.id, phases });
   }
 
-  // Overall totals: entries/tasks flattened; time is the union across threads.
-  const totalCompleteness =
-    rawThreads.length === 0
-      ? "unknown"
-      : rawThreads.every(
-            (thread) =>
-              thread.present === true && normalizeCompleteness(thread.completeness) === "complete",
-          )
-        ? "complete"
-        : rawThreads.every(
-              (thread) =>
-                thread.present !== true ||
-                normalizeCompleteness(thread.completeness) === "unknown",
-            )
-          ? "unknown"
-          : "partial";
+  // Overall totals: entries/tasks flattened; domains aggregated separately.
+  const totalEntriesDomain = aggregateDomain(threadDomains.map((domain) => domain.entries));
+  const totalTasksDomain = aggregateDomain(threadDomains.map((domain) => domain.tasks));
   facts.push(
     ...computeScopeFacts(
       { type: "total" },
-      totalCompleteness,
+      { entries: totalEntriesDomain, tasks: totalTasksDomain, ledger: "unknown" },
       allEntries,
       allTasks,
       null,
-      { includeTasks: true, includeLedger: false },
+      {
+        includeTasks: true,
+        includeLedger: false,
+        includeTime: true,
+        singleTimeline: false,
+      },
     ),
   );
 

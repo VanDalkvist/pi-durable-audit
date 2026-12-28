@@ -22,6 +22,33 @@ consumes its neutral facts.
   thread/phase/entry/field) and `method`. Missing/unknown/not-observed/
   not-applicable values are `null`, never `0` or success.
 
+## Domain completeness and truncation
+
+Thread `completeness` remains the overall status/thread flag. Metrics use its
+`truncation` object so one truncated domain does not lower the others:
+
+- `entriesDomain`: `!present || completeness === "unknown"` → `unknown`;
+  otherwise `partial` when `truncation.entries`, `truncation.entriesFields` or
+  `truncation.unknownKind` is true, else `complete`.
+- `tasksDomain`: `!present || completeness === "unknown"` → `unknown`;
+  otherwise `partial` when `truncation.tasks` is true, else `complete`.
+- `ledgerDomain`: `!present || completeness === "unknown"` → `unknown`;
+  otherwise `partial` when `truncation.ledger` is true, else `complete`.
+
+Entry/tool/usage/token/cost/time facts use `entriesDomain`; `tasks.*` uses
+`tasksDomain`; `ledger.*` uses `ledgerDomain` (absent ledger still emits all five
+ledger facts as `not-observed`/null). Phase non-time facts use the thread
+`entriesDomain`; phase time facts use `phase.completeness` (boundary +
+`entriesDomain`). Hence a tasks-only truncation keeps entries, tokens, cost and
+time observed, phases complete, while `tasks.*` and overall status stay partial.
+For legacy unit inputs without `truncation`, the overall completeness is used for
+all three domains.
+
+Total scope aggregates each domain independently: all contributors complete →
+`complete`; all unknown / no threads → `unknown`; otherwise `partial`. Entry/time
+totals therefore stay observed when only tasks were truncated, while `tasks.*`
+total is partial; ledger facts are never emitted in total scope.
+
 ## Phase rule
 
 Markers are `pi.harness.input` entries when present, otherwise `pi.user`, in
@@ -33,9 +60,9 @@ when both are finite, `durationMs = end - start` only when ordered and both
 known). Otherwise `endEntryId` is null and `endStatus` is
 `no-final-stop-before-next-input` (another marker follows) or `unterminated`.
 Missing timestamps/duration, out-of-order timestamps, negative spans or
-non-complete coverage mark the boundary `partial`/`unknown` with null values
-instead of invented times. At most 32 phases per thread are emitted; extra
-markers add issue `PHASES_TRUNCATED` and make the result `partial`.
+non-complete entries coverage mark the boundary `partial`/`unknown` with null
+values instead of invented times. At most 32 phases per thread are emitted;
+extra markers add issue `PHASES_TRUNCATED` and make the result `partial`.
 
 ## Analytics
 
@@ -46,22 +73,31 @@ markers add issue `PHASES_TRUNCATED` and make the result `partial`.
   absent reasoning). Placeholders are excluded from token and cost sums and are
   never measured zeros. `reasoning` is a subset of `output` and is never added
   again; `cacheRead`/`cacheWrite` stay separate; `totalTokens` is checked against
-  `input + output + cacheRead + cacheWrite` (`tokens.totalFormulaMismatchCount`).
-- Cost is stored `costTotal` with provenance (`provider` only when
-  `totalFromProvider === true`, otherwise catalog estimate; `mixed` when both);
-  `cost.payment` is always `unknown`/null. Catalog cost is never payment.
+  `input + output + cacheRead + cacheWrite` (`tokens.totalFormulaMismatchCount`;
+  with zero assistant entries and known completeness it is `not-applicable`,
+  null with coverage `0/0`).
+- Cost is stored `costTotal`. Provenance counts are separate:
+  `cost.providerReportedCount` (`totalFromProvider === true`),
+  `cost.catalogEstimateCount` (`=== false`), `cost.provenanceUnknownCount`
+  (null/absent) and `cost.missingCount` (missing usage/cost). `cost.provenance`
+  is `provider` only when all cost-bearing entries are provider-reported,
+  `catalog-estimate` only when all are false, `mixed` when at least two classes
+  are present, and `unknown` (null, state `unknown`) when all cost-bearing
+  entries have null provenance; state is `partial` for completeness partial,
+  missing cost or mixed/unknown provenance with other classes. `cost.payment` is
+  always `unknown`/null; catalog cost is never payment.
 - Tasks: total, byStatus, abortRequested/background true and unknown counts.
 - Ledger: separate thread-only facts; never merged into entries or total.
-  Absent ledger emits all ledger facts as `not-observed`/null.
 - Time: wall is `max(end) - min(start)` over non-system entries (points for
   user/input/compaction/reset/unknown, `[ts, ts+durationMs]` for assistant,
-  `[ts-durationMs, ts]` for tool-result); active is the union length of
-  assistant and tool-result intervals (parallel calls are not double-counted);
-  wait is `wall - active` and is not proven human wait. Time facts only report a
-  numeric value when the domain is complete and every required timestamp/duration
-  is finite; otherwise state is `partial`/`unknown`/`not-applicable` with null
-  value and explicit coverage.
+  `[ts-durationMs, ts]` for tool-result); active is the union length of assistant
+  and tool-result intervals (parallel calls are not double-counted); wait is
+  `wall - active` and is not proven human wait. Values are computed whenever the
+  entry domain is complete or partial and all covered timestamps/durations are
+  finite (state `partial` with coverage total null for partial coverage); value
+  stays null when timestamps/durations are missing, ordering is ambiguous or
+  completeness is unknown. Time facts are derived with explicit methods.
 - Phase-scoped facts cover the phase's entry range; tasks and ledger are never
-  phase-scoped. Phase time facts additionally require a complete phase boundary.
-- Totals flatten entries/tasks across threads with aggregated completeness; total
+  phase-scoped.
+- Totals flatten entries/tasks across threads with per-domain completeness; total
   time is the global interval span/union, and no ledger facts are emitted.
