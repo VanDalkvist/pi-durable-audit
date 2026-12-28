@@ -1,0 +1,7 @@
+{
+  "arcId": "arc-000001",
+  "arcSha256": "4137e3c90e79cb3b830ade3abc8825cdf23b0277939c6771b658f32230136c01",
+  "loopId": "loop-000003",
+  "question": "Can the release-blocker where real A/B system section key strings (path-like) were rejected by the consumer be fixed by replacing arbitrary sectionKeys with structural sectionCount only, preserving privacy/path filters and all prior controls, with independent review and consumer update?",
+  "schemaVersion": 2
+}

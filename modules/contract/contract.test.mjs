@@ -21,6 +21,7 @@ const JSON_FIXTURE = JSON.parse(read("narrow-input.json"));
 const POSITIVE = read("narrow.atif.jsonl");
 const NEGATIVE = read("narrow-negative.atif.jsonl");
 const CHRONOLOGY_POSITIVE = read("narrow-chronology-positive.atif.jsonl");
+const SYSTEM_SECTION = read("narrow-system-section.atif.jsonl");
 const CHRONOLOGY_NEGATIVE = read("narrow-chronology-negative.atif.jsonl");
 
 test("committed extension JSON Schema equals the Effect Schema generated document", () => {
@@ -151,4 +152,16 @@ test("chronology: encoder keeps ATIF step starts non-decreasing; decoder rejects
   const negative = validateAtifAuditDocument(CHRONOLOGY_NEGATIVE);
   assert.equal(negative.ok, false);
   assert.ok(negative.findings.some((f) => f.code === "chronology-inversion"));
+});
+
+test("system prompt entries expose structural sectionCount only, never sectionKeys strings", () => {
+  assert.deepEqual(validateAtifAuditDocument(SYSTEM_SECTION), { ok: true });
+  assert.equal(SYSTEM_SECTION.includes("sectionKeys"), false);
+  const decoded = decodeAtifAuditDocument(SYSTEM_SECTION);
+  assert.equal(decoded.ok, true);
+  const system = decoded.document.audit.threads[0].entries.find((e) => e.kind === "pi.system");
+  assert.deepEqual(system, {
+    id: "0", kind: "pi.system", timestamp: 900, durationMs: null,
+    sectionCount: 2, toolsAdded: ["bash"], toolsRemoved: ["oldTool"],
+  });
 });
