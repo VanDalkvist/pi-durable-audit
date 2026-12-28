@@ -110,10 +110,39 @@ export function assertEntryShape(entry) {
     if (entry.toolName !== null) assertPrintable(entry.toolName);
     assert.ok(entry.isError === null || typeof entry.isError === "boolean");
     if (entry.nested !== null) {
-      assert.deepEqual(keys(entry.nested), ["complete", "count", "present"]);
+      assert.deepEqual(keys(entry.nested), [
+        "ambiguous",
+        "complete",
+        "count",
+        "errorCount",
+        "incompleteCallCount",
+        "malformed",
+        "okCount",
+        "present",
+        "source",
+        "unknownStatusCount",
+      ]);
       assert.equal(entry.nested.present, true);
       assert.ok(entry.nested.complete === null || typeof entry.nested.complete === "boolean");
-      assert.ok(Number.isInteger(entry.nested.count) && entry.nested.count >= 0 && entry.nested.count <= 10000);
+      assert.ok(["nestedCalls", "details.calls", "both", "unknown"].includes(entry.nested.source));
+      assert.equal(typeof entry.nested.ambiguous, "boolean");
+      assert.equal(typeof entry.nested.malformed, "boolean");
+      for (const field of [
+        "count",
+        "okCount",
+        "errorCount",
+        "incompleteCallCount",
+        "unknownStatusCount",
+      ]) {
+        assert.ok(Number.isInteger(entry.nested[field]) && entry.nested[field] >= 0 && entry.nested[field] <= 10000);
+      }
+      assert.equal(
+        entry.nested.okCount +
+          entry.nested.errorCount +
+          entry.nested.incompleteCallCount +
+          entry.nested.unknownStatusCount,
+        entry.nested.count,
+      );
     }
   }
   if (entry.kind === "pi.system") {

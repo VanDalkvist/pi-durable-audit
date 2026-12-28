@@ -20,9 +20,6 @@ const OPTIONAL_STRING_MAX = 128;
 const STOP_REASON_MAX = 64;
 const TOOL_CALLS_MAX = 32;
 const SYSTEM_ARRAY_MAX = 64;
-const NESTED_COUNT_MAX = 10000;
-const NESTED_FINISHED_STATUSES = new Set(["ok", "error"]);
-const NESTED_UNFINISHED_STATUSES = new Set(["running", "unfinished", "cancelled"]);
 const LEDGER_ARRAY_MAX = 64;
 const MAX_RFC3339_MS = 253402300799999;
 
@@ -230,70 +227,330 @@ function projectAssistantFields(entry, first, stopReason) {
 }
 
 // Metadata-only nested-call projection from public Pi 1.12.0 tool-result messages.
-// Precedence: native `nestedCalls` ({calls, complete}) wins over `details.calls` (CodemodeNestedCall[])
-// so the same calls are never counted twice. Only structural facts are returned: absence (`null`),
-// explicit empty (`present:true, complete:true, count:0`), count capped at NESTED_COUNT_MAX, and
-// completeness (true/false/null unknown). Call ids, names, arguments, errors, subjects, paths and
-// output paths are never copied or emitted.
-function projectNestedCalls(raw) {
-  if (!isPlainObject(raw)) return { nested: null, truncated: true };
-  let truncated = false;
-  let complete = null;
-  if (raw.complete !== undefined && raw.complete !== null) {
-    if (typeof raw.complete === "boolean") complete = raw.complete;
-    else truncated = true;
-  }
-  let rawCount = 0;
-  if (Array.isArray(raw.calls)) {
-    rawCount = raw.calls.length;
-  } else if (raw.calls !== undefined && raw.calls !== null) {
-    truncated = true;
-  }
-  const count = Math.min(rawCount, NESTED_COUNT_MAX);
-  if (rawCount > NESTED_COUNT_MAX) truncated = true;
-  return { nested: { present: true, complete, count }, truncated };
+// `nestedCalls` ({calls, complete}) is native pi-ai/coding-agent metadata; `details.calls`
+// (CodemodeNestedCall[]) is recognized only for `toolName === "codemode"`. Only structural
+// aggregates are emitted (counts, completeness, provenance/ambiguity flags) — call ids, names,
+// arguments, results, errors, subjects, paths and output paths are never copied or emitted.
+const NESTED_COUNT_MAX = 10000;
+const NESTED_DETAILS_UNFINISHED = new Set(["running", "unfinished", "cancelled"]);
+
+function nestedIdKey(value) {
+  if (typeof value === "string" && value.length > 0) return value;
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  return null;
 }
 
-function projectDetailsCalls(calls) {
-  if (!Array.isArray(calls)) return { nested: null, truncated: true };
-  const rawCount = calls.length;
-  let truncated = rawCount > NESTED_COUNT_MAX;
-  let hasUnfinished = false;
-  let hasUnknown = false;
-  for (const call of calls) {
-    if (!isPlainObject(call)) {
+function nestedNameValid(value) {
+  return typeof value === "string" && value.length > 0;
+}
+
+function classNestedCallsStatus(status) {
+  if (status === "ok") return "ok";
+  if (status === "error") return "error";
+  if (status === "unfinished") return "incomplete";
+  return "invalid";
+}
+
+function classDetailsStatus(status) {
+  if (status === "ok") return "ok";
+  if (status === "error") return "error";
+  if (NESTED_DETAILS_UNFINISHED.has(status)) return "incomplete";
+  if (typeof status === "string") return "unknown";
+  return "invalid";
+}
+
+function projectNestedCallsOnly(raw) {
+  let truncated = false;
+  let malformed = false;
+  let complete = null;
+  if (raw.complete !== undefined && raw.complete !== null) {
+    if (typeof raw.complete === "boolean" && raw.complete === false) complete = false;
+    else if (typeof raw.complete === "boolean") complete = true;
+    else {
       truncated = true;
-      hasUnknown = true;
-      continue;
+      malformed = true;
     }
-    const status = call.status;
-    if (typeof status === "string" && NESTED_FINISHED_STATUSES.has(status)) continue;
-    if (typeof status === "string" && NESTED_UNFINISHED_STATUSES.has(status)) {
-      hasUnfinished = true;
-      continue;
-    }
-    truncated = true;
-    hasUnknown = true;
   }
-  const complete = hasUnfinished ? false : hasUnknown ? null : true;
+  let calls = [];
+  if (Array.isArray(raw.calls)) {
+    calls = raw.calls;
+  } else if (raw.calls !== undefined && raw.calls !== null) {
+    truncated = true;
+    malformed = true;
+  }
+  const rawCount = calls.length;
+  const count = Math.min(rawCount, NESTED_COUNT_MAX);
+  if (rawCount > NESTED_COUNT_MAX) truncated = true;
+  let okCount = 0;
+  let errorCount = 0;
+  let incompleteCallCount = 0;
+  let unknownStatusCount = 0;
+  for (let index = 0; index < count; index += 1) {
+    const call = calls[index];
+    if (!isPlainObject(call)) {
+      unknownStatusCount += 1;
+      malformed = true;
+      continue;
+    }
+    const cls = classNestedCallsStatus(call.status);
+    if (cls === "ok") okCount += 1;
+    else if (cls === "error") errorCount += 1;
+    else if (cls === "incomplete") incompleteCallCount += 1;
+    else {
+      unknownStatusCount += 1;
+      malformed = true;
+    }
+  }
+  if (rawCount > NESTED_COUNT_MAX) {
+    complete = null;
+  } else if (incompleteCallCount > 0) {
+    complete = false;
+  } else if (malformed || unknownStatusCount > 0) {
+    if (complete !== false) complete = null;
+  }
+  if (malformed) truncated = true;
   return {
     nested: {
       present: true,
       complete,
-      count: Math.min(rawCount, NESTED_COUNT_MAX),
+      count,
+      okCount,
+      errorCount,
+      incompleteCallCount,
+      unknownStatusCount,
+      source: "nestedCalls",
+      ambiguous: false,
+      malformed,
     },
     truncated,
   };
 }
 
+function projectDetailsCallsOnly(calls) {
+  const rawCount = calls.length;
+  const count = Math.min(rawCount, NESTED_COUNT_MAX);
+  let truncated = rawCount > NESTED_COUNT_MAX;
+  let malformed = false;
+  let okCount = 0;
+  let errorCount = 0;
+  let incompleteCallCount = 0;
+  let unknownStatusCount = 0;
+  for (let index = 0; index < count; index += 1) {
+    const call = calls[index];
+    if (!isPlainObject(call)) {
+      unknownStatusCount += 1;
+      malformed = true;
+      continue;
+    }
+    const idOk = nestedIdKey(call.id) !== null;
+    const nameOk = nestedNameValid(call.name);
+    if (!idOk || !nameOk || typeof call.status !== "string") {
+      unknownStatusCount += 1;
+      malformed = true;
+      continue;
+    }
+    const cls = classDetailsStatus(call.status);
+    if (cls === "ok") okCount += 1;
+    else if (cls === "error") errorCount += 1;
+    else if (cls === "incomplete") incompleteCallCount += 1;
+    else unknownStatusCount += 1;
+  }
+  let complete;
+  if (rawCount === 0) complete = true;
+  else if (rawCount > NESTED_COUNT_MAX) complete = null;
+  else if (incompleteCallCount > 0) complete = false;
+  else if (malformed || unknownStatusCount > 0) complete = null;
+  else complete = true;
+  if (malformed) truncated = true;
+  return {
+    nested: {
+      present: true,
+      complete,
+      count,
+      okCount,
+      errorCount,
+      incompleteCallCount,
+      unknownStatusCount,
+      source: "details.calls",
+      ambiguous: false,
+      malformed,
+    },
+    truncated,
+  };
+}
+
+function parseDedupeCall(value, kind) {
+  if (!isPlainObject(value)) return { ok: false, malformed: true };
+  const idKey = nestedIdKey(value.id);
+  const nameOk = nestedNameValid(value.name);
+  if (idKey === null || !nameOk || typeof value.status !== "string") {
+    return { ok: false, malformed: true };
+  }
+  let category;
+  let malformed = false;
+  if (kind === "nestedCalls") {
+    const cls = classNestedCallsStatus(value.status);
+    if (cls === "invalid") {
+      category = "unknown";
+      malformed = true;
+    } else category = cls;
+  } else {
+    const cls = classDetailsStatus(value.status);
+    category = cls === "invalid" ? "unknown" : cls;
+  }
+  return { ok: true, idKey, name: value.name, status: value.status, category, malformed };
+}
+
+function projectBothNested(nestedCallsRaw, detailsCalls) {
+  const nestedCalls = Array.isArray(nestedCallsRaw.calls) ? nestedCallsRaw.calls : [];
+  const nestedCallsMalformedShape =
+    nestedCallsRaw.calls !== undefined && nestedCallsRaw.calls !== null && !Array.isArray(nestedCallsRaw.calls);
+  let nestedCompleteFalse = false;
+  let nestedCompleteInvalid = false;
+  if (nestedCallsRaw.complete !== undefined && nestedCallsRaw.complete !== null) {
+    if (typeof nestedCallsRaw.complete === "boolean") {
+      if (nestedCallsRaw.complete === false) nestedCompleteFalse = true;
+    } else {
+      nestedCompleteInvalid = true;
+    }
+  }
+  const parsedA = nestedCalls.map((call) => parseDedupeCall(call, "nestedCalls"));
+  const parsedB = detailsCalls.map((call) => parseDedupeCall(call, "details"));
+  let malformed =
+    nestedCallsMalformedShape ||
+    nestedCompleteInvalid ||
+    parsedA.some((item) => item.malformed) ||
+    parsedB.some((item) => item.malformed);
+  let unresolvable = nestedCallsMalformedShape || parsedA.some((item) => !item.ok) || parsedB.some((item) => !item.ok);
+  if (!unresolvable) {
+    const seenA = new Set();
+    for (const item of parsedA) {
+      if (seenA.has(item.idKey)) {
+        unresolvable = true;
+        break;
+      }
+      seenA.add(item.idKey);
+    }
+  }
+  if (!unresolvable) {
+    const seenB = new Set();
+    for (const item of parsedB) {
+      if (seenB.has(item.idKey)) {
+        unresolvable = true;
+        break;
+      }
+      seenB.add(item.idKey);
+    }
+  }
+  if (unresolvable) {
+    const count = Math.min(Math.max(nestedCalls.length, detailsCalls.length), NESTED_COUNT_MAX);
+    return {
+      nested: {
+        present: true,
+        complete: null,
+        count,
+        okCount: 0,
+        errorCount: 0,
+        incompleteCallCount: 0,
+        unknownStatusCount: count,
+        source: "both",
+        ambiguous: true,
+        malformed,
+      },
+      truncated: Math.max(nestedCalls.length, detailsCalls.length) > NESTED_COUNT_MAX || malformed,
+    };
+  }
+  const union = new Map();
+  for (const item of parsedA) {
+    union.set(item.idKey, {
+      name: item.name,
+      status: item.status,
+      category: item.category,
+      conflict: false,
+    });
+  }
+  for (const item of parsedB) {
+    const existing = union.get(item.idKey);
+    if (existing === undefined) {
+      union.set(item.idKey, {
+        name: item.name,
+        status: item.status,
+        category: item.category,
+        conflict: false,
+      });
+      continue;
+    }
+    const statusCompatible =
+      existing.category === item.category &&
+      (existing.category !== "unknown" || existing.status === item.status);
+    if (existing.name !== item.name || !statusCompatible) {
+      existing.conflict = true;
+    }
+  }
+  const items = [...union.values()];
+  const unionCount = items.length;
+  const count = Math.min(unionCount, NESTED_COUNT_MAX);
+  let okCount = 0;
+  let errorCount = 0;
+  let incompleteCallCount = 0;
+  let unknownStatusCount = 0;
+  let ambiguous = false;
+  for (const item of items) {
+    if (item.conflict) ambiguous = true;
+  }
+  for (let index = 0; index < count; index += 1) {
+    const item = items[index];
+    if (item.conflict || item.category === "unknown") unknownStatusCount += 1;
+    else if (item.category === "ok") okCount += 1;
+    else if (item.category === "error") errorCount += 1;
+    else if (item.category === "incomplete") incompleteCallCount += 1;
+  }
+  let complete;
+  if (unionCount > NESTED_COUNT_MAX) complete = null;
+  else if (ambiguous) complete = null;
+  else if (incompleteCallCount > 0 || nestedCompleteFalse) complete = false;
+  else if (malformed || unknownStatusCount > 0) complete = null;
+  else complete = true;
+  return {
+    nested: {
+      present: true,
+      complete,
+      count,
+      okCount,
+      errorCount,
+      incompleteCallCount,
+      unknownStatusCount,
+      source: "both",
+      ambiguous,
+      malformed,
+    },
+    truncated: unionCount > NESTED_COUNT_MAX || malformed,
+  };
+}
+
 function projectNested(first) {
   if (!isPlainObject(first)) return { nested: null, truncated: false };
-  if (first.nestedCalls !== undefined && first.nestedCalls !== null) {
-    return projectNestedCalls(first.nestedCalls);
+  const nestedCallsRaw = first.nestedCalls;
+  const nestedCallsDefined = nestedCallsRaw !== undefined && nestedCallsRaw !== null;
+  const nestedCallsPlain = isPlainObject(nestedCallsRaw);
+  const codemodeDetails = first.toolName === "codemode" && isPlainObject(first.details);
+  const detailsCallsRaw = codemodeDetails ? first.details.calls : undefined;
+  const detailsCallsDefined = codemodeDetails && detailsCallsRaw !== undefined && detailsCallsRaw !== null;
+  const detailsCallsArray = detailsCallsDefined && Array.isArray(detailsCallsRaw);
+  if (nestedCallsPlain && detailsCallsArray) {
+    return projectBothNested(nestedCallsRaw, detailsCallsRaw);
   }
-  if (isPlainObject(first.details)) {
-    const calls = first.details.calls;
-    if (calls !== undefined && calls !== null) return projectDetailsCalls(calls);
+  if (nestedCallsDefined) {
+    if (nestedCallsPlain) return projectNestedCallsOnly(nestedCallsRaw);
+    if (detailsCallsArray) {
+      const details = projectDetailsCallsOnly(detailsCallsRaw);
+      return { nested: details.nested, truncated: true };
+    }
+    return { nested: null, truncated: true };
+  }
+  if (detailsCallsDefined) {
+    if (detailsCallsArray) return projectDetailsCallsOnly(detailsCallsRaw);
+    return { nested: null, truncated: true };
   }
   return { nested: null, truncated: false };
 }

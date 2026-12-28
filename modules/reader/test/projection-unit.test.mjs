@@ -310,7 +310,7 @@ test("entry projection recognizes kinds, unknown kinds and stop/compaction allow
   assert.deepEqual(projectParentId({ parent: { conversationId: "BAD_ID" } }), { parentId: null, truncated: true });
 });
 
-test("details.calls projection caps counts, derives completeness and prefers nestedCalls", () => {
+test("details.calls projection caps counts, derives completeness and dedupes both shapes", () => {
   const detailsCapped = projectEntry({
     id: 31,
     kind: "pi.tool-result",
@@ -320,16 +320,33 @@ test("details.calls projection caps counts, derives completeness and prefers nes
         toolCallId: "c1",
         toolName: "codemode",
         content: [],
-        details: { calls: Array.from({ length: 10005 }, () => ({ status: "ok" })) },
+        details: {
+          calls: Array.from({ length: 10005 }, (_, index) => ({
+            id: index + 1,
+            name: "bash",
+            status: "ok",
+          })),
+        },
         isError: false,
         timestamp: 1,
       },
     ],
   });
-  assert.deepEqual(detailsCapped.entry.nested, { present: true, complete: true, count: 10000 });
+  assert.deepEqual(detailsCapped.entry.nested, {
+    present: true,
+    complete: null,
+    count: 10000,
+    okCount: 10000,
+    errorCount: 0,
+    incompleteCallCount: 0,
+    unknownStatusCount: 0,
+    source: "details.calls",
+    ambiguous: false,
+    malformed: false,
+  });
   assert.equal(detailsCapped.truncated, true);
 
-  const precedence = projectEntry({
+  const bothUnion = projectEntry({
     id: 32,
     kind: "pi.tool-result",
     model: [
@@ -338,15 +355,38 @@ test("details.calls projection caps counts, derives completeness and prefers nes
         toolCallId: "c1",
         toolName: "codemode",
         content: [],
-        nestedCalls: { calls: [{ status: "ok" }, { status: "ok" }], complete: true },
-        details: { calls: Array.from({ length: 4 }, () => ({ status: "ok" })) },
+        nestedCalls: {
+          calls: [
+            { id: "a", name: "bash", status: "ok" },
+            { id: "b", name: "read", status: "error" },
+          ],
+          complete: true,
+        },
+        details: {
+          calls: [
+            { id: "a", name: "bash", status: "ok" },
+            { id: "b", name: "read", status: "error" },
+            { id: "c", name: "edit", status: "running" },
+          ],
+        },
         isError: false,
         timestamp: 1,
       },
     ],
   });
-  assert.deepEqual(precedence.entry.nested, { present: true, complete: true, count: 2 });
-  assert.equal(precedence.truncated, false);
+  assert.deepEqual(bothUnion.entry.nested, {
+    present: true,
+    complete: false,
+    count: 3,
+    okCount: 1,
+    errorCount: 1,
+    incompleteCallCount: 1,
+    unknownStatusCount: 0,
+    source: "both",
+    ambiguous: false,
+    malformed: false,
+  });
+  assert.equal(bothUnion.truncated, false);
 
   const incomplete = projectEntry({
     id: 33,
@@ -357,13 +397,30 @@ test("details.calls projection caps counts, derives completeness and prefers nes
         toolCallId: "c1",
         toolName: "codemode",
         content: [],
-        details: { calls: [{ status: "ok" }, { status: "cancelled" }, { status: "running" }] },
+        details: {
+          calls: [
+            { id: 1, name: "bash", status: "ok" },
+            { id: 2, name: "read", status: "cancelled" },
+            { id: 3, name: "edit", status: "running" },
+          ],
+        },
         isError: false,
         timestamp: 1,
       },
     ],
   });
-  assert.deepEqual(incomplete.entry.nested, { present: true, complete: false, count: 3 });
+  assert.deepEqual(incomplete.entry.nested, {
+    present: true,
+    complete: false,
+    count: 3,
+    okCount: 1,
+    errorCount: 0,
+    incompleteCallCount: 2,
+    unknownStatusCount: 0,
+    source: "details.calls",
+    ambiguous: false,
+    malformed: false,
+  });
   assert.equal(incomplete.truncated, false);
 });
 

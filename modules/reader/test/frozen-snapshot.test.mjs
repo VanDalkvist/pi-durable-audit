@@ -128,7 +128,18 @@ test("frozen synthetic snapshot emits the strict metadata allowlist without cana
     assert.equal(toolResult.toolCallId, "call-1");
     assert.equal(toolResult.toolName, "codemode");
     assert.equal(toolResult.isError, false);
-    assert.deepEqual(toolResult.nested, { present: true, complete: false, count: 2 });
+    assert.deepEqual(toolResult.nested, {
+      present: true,
+      complete: false,
+      count: 2,
+      okCount: 1,
+      errorCount: 1,
+      incompleteCallCount: 0,
+      unknownStatusCount: 0,
+      source: "both",
+      ambiguous: false,
+      malformed: false,
+    });
 
     const toolResultError = byId.get(fixture.entryIds.toolResultError);
     assert.equal(toolResultError.isError, true);

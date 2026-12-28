@@ -356,7 +356,9 @@ export async function buildSyntheticSnapshot(dir, { name = "snapshot.sqlite" } =
             { type: "text", text: CANARIES.toolResult },
             { type: "image", data: CANARIES.imageData, mimeType: "image/png" },
           ],
-          details: { calls: [{ name: "bash", args: CANARIES.toolDetails }] },
+          details: {
+            calls: [{ id: "call-1/1", name: "bash", args: CANARIES.toolDetails, status: "ok" }],
+          },
           nestedCalls: {
             calls: [
               {
