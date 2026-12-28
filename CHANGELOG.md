@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3 (unreleased pre-release candidate)
+
+- Release-blocker follow-up from real A/B aggregate check: arbitrary `sectionKeys` string array in `pi.system` entry facts could contain path-like strings rejected by the consumer privacy/path filter. `sectionKeys` is removed completely from reader projection, extension schema and generated JSON Schema; replaced by safe structural `sectionCount` (integer 0..64; excess/invalid section maps keep the previous truncation flag). No raw section key strings or hashes are emitted. Consumer path/credential filter is unchanged and not weakened; toolsAdded/toolsRemoved and all other controls remain. Synthetic control with slash/path-like section keys proves only `sectionCount` appears. Version 0.2.3; tag `v0.2.2` is not moved. Separate independent review and consumer update required.
+
 ## 0.2.2 (unreleased pre-release candidate)
 
 - Independent review follow-up (M8 + consumer no-filesystem blocker):

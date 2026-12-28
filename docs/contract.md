@@ -1,6 +1,6 @@
 # Contract v1 — metadata-only ATIF v2.0 session audit
 
-Status: `pi-durable-audit` 0.2.2 pre-release. No old `arc-loop-audit.snapshot`/`projection` API is published as the new contract; no custom incompatible format is presented as ATIF.
+Status: `pi-durable-audit` 0.2.3 pre-release. No old `arc-loop-audit.snapshot`/`projection` API is published as the new contract; no custom incompatible format is presented as ATIF.
 
 ## 1. Public package interface
 
@@ -44,7 +44,7 @@ Then for each thread (sorted by `thread_id`): one `trajectory` record followed b
 |---|---|---|
 | `pi.user`, `pi.harness.input` | `user` | point timestamps; content omitted |
 | `pi.assistant` | `agent` | `stop_reason` mapping below; actions from `toolCalls` |
-| `pi.system` | `system` | section/tool names only in extension facts |
+| `pi.system` | `system` | section count/tool names only in extension facts |
 | `pi.compaction` | `system` | `compaction.trigger`: manual→manual, threshold/overflow→limit; summary omitted |
 | `pi.reset` | `system` | `hadHandoff` only in extension facts |
 | `unknown` | `system` | raw kind never leaked; extension kind `unknown` |
@@ -134,7 +134,7 @@ Rules: completeness for independent metrics is domain-specific; `TASKS_TRUNCATED
 
 ### Metadata-only facts
 
-`entries`, `tasks` and `ledger` inside the trajectory extension are the strict allowlisted facts produced by the reader: entry ids/kinds/timestamps/durations/stopReason/usage/toolCalls/error/toolCallId/toolName/isError/nested counts/section keys/tool names/compaction reason/head/hadHandoff; task ids/status/times/abortRequested/background; anonymous ledger usage arrays (`timeKnown:false`, `comparableToEntries:false`). No text, content, thinking, summary, handoff, arguments, results, error/diagnostic text, paths, DB rows or secrets are present.
+`entries`, `tasks` and `ledger` inside the trajectory extension are the strict allowlisted facts produced by the reader: entry ids/kinds/timestamps/durations/stopReason/usage/toolCalls/error/toolCallId/toolName/isError/nested counts/section counts/tool names/compaction reason/head/hadHandoff; task ids/status/times/abortRequested/background; anonymous ledger usage arrays (`timeKnown:false`, `comparableToEntries:false`). No text, content, thinking, summary, handoff, arguments, results, error/diagnostic text, paths, DB rows or secrets are present.
 
 ## 4. Source, status, issues, bounds
 
@@ -151,7 +151,7 @@ Reader errors are `PiDurableReaderError` with safe `code` and optional original 
 
 ```sh
 npm pack --silent
-npm install --ignore-scripts ./pi-durable-audit-0.2.2.tgz
+npm install --ignore-scripts ./pi-durable-audit-0.2.3.tgz
 ```
 
 The tarball installs only `effect` and `ajv`; optional Pi peers are not installed and `import "pi-durable-audit/schema"` never imports `@earendil-works/*`. A consumer (for example Arc Loop Audit's report/adapter) depends on `pi-durable-audit` and calls `decodeAtifAuditDocument`; it defines no second field schema, no second metric engine and no ATIF reimplementation. Official ATIF v2.0 validation can additionally be run with the Python CLI `atif` 2.0.0.

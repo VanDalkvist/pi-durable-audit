@@ -2,7 +2,7 @@
 
 Standalone public **Pi Durable** session-audit plugin and explicit offline edge. It reads explicitly selected frozen sessions or an already-open public Pi Durable 1.12.0 `Harness` without Pi Roam or Arc Loop at runtime, and produces a deterministic **metadata-only ATIF v2.0 `trajectories` NDJSON** document with ready metrics, provenance, coverage and intra-thread phase boundaries (task vs follow-up).
 
-Status: **0.2.2 pre-release**, not published to npm (0.2.0/0.2.1 were pre-acceptance candidates; 0.2.2 fixes chronology validation and makes the schema decoder filesystem-free). Only synthetic inputs and public sources live in Git, tests and the package. No live-store discovery, network, LLM, telemetry or database access from project tools. Real session databases must never be opened or published by this project.
+Status: **0.2.3 pre-release**, not published to npm (0.2.0/0.2.1 were pre-acceptance candidates; 0.2.3 fixes chronology validation and makes the schema decoder filesystem-free). Only synthetic inputs and public sources live in Git, tests and the package. No live-store discovery, network, LLM, telemetry or database access from project tools. Real session databases must never be opened or published by this project.
 
 ## Public surface
 
@@ -52,7 +52,7 @@ The public transfer format is the owner-selected **ATIF v2.0** `trajectories` ND
 - ATIF `StepMetrics`: Pi usage is disjoint (`input` uncached, `output` includes `reasoning`, `cacheRead`/`cacheWrite` separate) while ATIF is inclusive; conversion is `input_tokens = input + cacheRead + cacheWrite`, `output_tokens = output`, `cache_read_tokens = cacheRead`, `cache_write_tokens = cacheWrite`, `reasoning_tokens = reasoning`. Fields are emitted only when the invariant is satisfiable from known numbers; error-placeholder zero usage (error/`stopReason=error` with all-zero usage and absent/zero reasoning) **omits metrics** rather than claiming measured zero. `cost_usd = costTotal`; `cost_source = "reported"` when `totalFromProvider === true`, `"estimated"` when `false`, omitted when unknown. Payment is never claimed.
 - `Trajectory.final_metrics`: `total_steps`, `total_llm_calls`, token totals only when every counted LLM step has the field, `total_duration_ms = end_time - start_time`, `total_cost_usd` only when every counted LLM-calling/metric-bearing step/action has `cost_usd` (all-or-nothing), `cost_source` only when all non-null sources agree.
 
-Metadata-only is a **producer allowlist** (ATIF schema permits content). Raw prompts, thinking, summaries, handoffs, tool arguments/results, error text, diagnostics text, paths, DB rows and secrets are never read into the document. Omitted optional ATIF fields mean unknown, not zero.
+Metadata-only is a **producer allowlist** (ATIF schema permits content). Raw prompts, thinking, summaries, handoffs, tool arguments/results, error text, diagnostics text, section key strings, paths, DB rows and secrets are never read into the document; system prompt changes are represented structurally by `sectionCount` (0..64), tool additions/removals and entry metadata only. Omitted optional ATIF fields mean unknown, not zero.
 
 ### Audit extension namespace
 

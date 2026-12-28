@@ -69,7 +69,7 @@ const EntryToolResult = named("EntryToolResult", S.Struct({
 }));
 const EntrySystem = named("EntrySystem", S.Struct({
   ...baseEntryFields, kind: S.Literal("pi.system"),
-  sectionKeys: S.Array(printable(128)).check(S.isMaxLength(64)),
+  sectionCount: S.Finite.check(S.isMultipleOf(1), S.isGreaterThanOrEqualTo(0), S.isLessThanOrEqualTo(64)),
   toolsAdded: S.Array(printable(128)).check(S.isMaxLength(64)),
   toolsRemoved: S.Array(printable(128)).check(S.isMaxLength(64)),
 }));

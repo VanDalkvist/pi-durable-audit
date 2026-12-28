@@ -1215,13 +1215,11 @@
             "pi.system"
           ]
         },
-        "sectionKeys": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "^[^\\u0000-\\u001F\\u007F]{1,128}$"
-          },
-          "maxItems": 64
+        "sectionCount": {
+          "type": "number",
+          "multipleOf": 1,
+          "minimum": 0,
+          "maximum": 64
         },
         "toolsAdded": {
           "type": "array",
@@ -1245,7 +1243,7 @@
         "timestamp",
         "durationMs",
         "kind",
-        "sectionKeys",
+        "sectionCount",
         "toolsAdded",
         "toolsRemoved"
       ],
