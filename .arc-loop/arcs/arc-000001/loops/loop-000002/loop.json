@@ -1,0 +1,7 @@
+{
+  "arcId": "arc-000001",
+  "arcSha256": "4137e3c90e79cb3b830ade3abc8825cdf23b0277939c6771b658f32230136c01",
+  "loopId": "loop-000002",
+  "question": "Can pi-durable-audit deliver the standalone Pi Durable session-audit plugin as valid metadata-only ATIF v2.0 trajectories (official schemas/tools reused, no raw content, Effect Schema/Scope, phases and metrics with provenance/coverage), prove Durable extension install/uninstall and separate consumer use without a second engine, and pass independent review after the owner chose ATIF 2.0?",
+  "schemaVersion": 2
+}
