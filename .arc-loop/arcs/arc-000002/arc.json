@@ -1,0 +1,23 @@
+{
+  "arcId": "arc-000002",
+  "criteria": [
+    {
+      "criterion": "Reader paging/windows: readFrozenSnapshot and readHarnessSnapshot options accept explicit bounded entry and task windows/continuation/checkpoint within existing hard caps (threads<=16, entriesPerPage<=500, tasksPerPage<=512; no raising limits); paging uses only public Pi Durable 1.12.0 APIs and cursors with deterministic order; pages of the same frozen snapshot have no lost or duplicated entries/tasks, expose explicit coverage (observed/complete/window bounds) and per-thread continuation, keep source file/sidecars byte-identical with stable inputSha256, and a multi-page synthetic test (>500 entries and >512 tasks on multiple threads) reconstructs exactly the full ordered reference set.",
+      "id": "ISC-1"
+    },
+    {
+      "criterion": "Contract/ATIF continuation and compatibility: extension schema/decoder and ATIF encoder expose window/coverage/continuation metadata explicitly and validator accepts paged documents without echoing values; existing 0.3.2 consumer contract remains valid or changes are explicitly coordinated with audit-plugin-max with a version bump; deterministic canonical JSON and repeated page runs are byte-identical; no raw content/arguments/results/paths/secrets.",
+      "id": "ISC-2"
+    },
+    {
+      "criterion": "Boundary accounting: cumulative UsageDoc ledger is included/carried once and never summed again per page; tool pairs (call/result split across windows), phase boundaries (start/end split across windows) and ledger are reconciled across page boundaries via explicit checkpoint/boundary state so stitched multi-window metrics equal the complete single-reference audit (pairs, phases, tokens, cost, time) with no loss, duplicate or double count; synthetic controls cover boundary call/result, phase split and ledger-once.",
+      "id": "ISC-3"
+    },
+    {
+      "criterion": "CLI/API and controls: CLI/API exposes the bounded paging/continuation flow (audit windows and continuation/checkpoint) with safe errors and exit codes; full npm test includes multi-page paging, source immutability, coverage, boundary pairs/phases/ledger, privacy canaries and all prior controls; docs/contract/README/CHANGELOG/version/package/lock/tar are synchronized; independent review durable-review-max and main's frozen-base verification are recorded; no npm publish/deploy, no tag moves and no other repository edits.",
+      "id": "ISC-4"
+    }
+  ],
+  "idealState": "Large frozen Pi Durable sessions are audited through bounded, resumable entry and task windows without raising hard limits: explicit checkpoint/continuation yields lossless, duplicate-free coverage of entries and tasks across multiple pages with stable source identity, ledger counted once, tool pairs and task phases correct across window boundaries, deterministic metadata-only ATIF output and consumer-compatible contract.",
+  "schemaVersion": 4
+}

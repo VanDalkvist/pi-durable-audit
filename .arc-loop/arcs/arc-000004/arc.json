@@ -1,0 +1,23 @@
+{
+  "arcId": "arc-000004",
+  "criteria": [
+    {
+      "criterion": "Native author/lineage facts: reader projection exposes safe allowlisted pi.harness.input author metadata (author.kind enum person|agent|subagent|conversation|plugin|unknown, plus only proven safe structural lineage/outcome fields if required) and thread lineage without raw names/IDs/text; extension schema/decoder changes are additive or coordinated with audit-plugin-max with SemVer bump; entries without author metadata remain explicit unknown with deterministic fallback, no raw prompts/paths/secrets.",
+      "id": "ISC-1"
+    },
+    {
+      "criterion": "Phase boundary semantics: phase markers are task-opening inputs determined from native author/lineage/range metadata and not from entry kind alone or message text; notifications (e.g. subagent/conversation outcome/return inputs) do not open new task phases, real follow-up inputs do open new phases, explicit range/step boundaries are emitted, and ambiguous/absent metadata yields explicit unknown/partial boundaries rather than invented phases/times; the published A/B control (second input start, first final stop end, follow-up excluded) and existing narrow controls pass.",
+      "id": "ISC-2"
+    },
+    {
+      "criterion": "Multiple task phases/windows and boundary control: a full-size synthetic thread with 64 pi.harness.input entries (49 conversation + 15 subagent author kinds, 513 entries) does not produce 32 bogus task phases or zero final-stop artifacts; phases across paged windows are reconciled via explicit boundary state/checkpoint without loss/duplicate, explicit cap/truncation remains partial/PHASES_TRUNCATED when truly exceeded, and phase-scoped metrics (time, tokens, pairs, errors, cost) stay consistent with thread/total scopes and no double counting.",
+      "id": "ISC-3"
+    },
+    {
+      "criterion": "Tests/consumer/review: full npm test includes synthetic author/lineage/notification/follow-up/multi-window phase controls, prior controls and privacy canaries; docs/contract/README/CHANGELOG/version/package/tar are synchronized; consumer compatibility is verified with audit-plugin-max; independent review durable-review-max and main's frozen-base verification are recorded through Arc Loop; no npm publish/deploy, no tag moves and no unassigned edits.",
+      "id": "ISC-4"
+    }
+  ],
+  "idealState": "Task and follow-up phase boundaries are metadata-native and honest: task-opening inputs are distinguished from conversation/subagent/plugin notifications using allowlisted author/lineage/range metadata rather than entry kind alone or text guessing; notifications do not open tasks, follow-ups do, ambiguous cases stay explicit unknown/partial, multiple task phases/windows compose without loss or duplicate, and the published A/B boundary control is preserved.",
+  "schemaVersion": 4
+}

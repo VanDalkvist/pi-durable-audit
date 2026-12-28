@@ -1,0 +1,31 @@
+{
+  "alternative": "Keep marking every pi.harness.input as a phase, or infer tasks from message text/keywords. Rejected: main says notifications do not open tasks, no text guessing, kind alone insufficient, honest unknown/partial required.",
+  "arcId": "arc-000004",
+  "checks": [
+    {
+      "criterion": "Native author/lineage facts: reader projection exposes safe allowlisted pi.harness.input author metadata (author.kind enum person|agent|subagent|conversation|plugin|unknown, plus only proven safe structural lineage/outcome fields if required) and thread lineage without raw names/IDs/text; extension schema/decoder changes are additive or coordinated with audit-plugin-max with SemVer bump; entries without author metadata remain explicit unknown with deterministic fallback, no raw prompts/paths/secrets.",
+      "id": "check-0001"
+    },
+    {
+      "criterion": "Phase boundary semantics: phase markers are task-opening inputs determined from native author/lineage/range metadata and not from entry kind alone or message text; notifications (e.g. subagent/conversation outcome/return inputs) do not open new task phases, real follow-up inputs do open new phases, explicit range/step boundaries are emitted, and ambiguous/absent metadata yields explicit unknown/partial boundaries rather than invented phases/times; the published A/B control (second input start, first final stop end, follow-up excluded) and existing narrow controls pass.",
+      "id": "check-0002"
+    },
+    {
+      "criterion": "Multiple task phases/windows and boundary control: a full-size synthetic thread with 64 pi.harness.input entries (49 conversation + 15 subagent author kinds, 513 entries) does not produce 32 bogus task phases or zero final-stop artifacts; phases across paged windows are reconciled via explicit boundary state/checkpoint without loss/duplicate, explicit cap/truncation remains partial/PHASES_TRUNCATED when truly exceeded, and phase-scoped metrics (time, tokens, pairs, errors, cost) stay consistent with thread/total scopes and no double counting.",
+      "id": "check-0003"
+    },
+    {
+      "criterion": "Tests/consumer/review: full npm test includes synthetic author/lineage/notification/follow-up/multi-window phase controls, prior controls and privacy canaries; docs/contract/README/CHANGELOG/version/package/tar are synchronized; consumer compatibility is verified with audit-plugin-max; independent review durable-review-max and main's frozen-base verification are recorded through Arc Loop; no npm publish/deploy, no tag moves and no unassigned edits.",
+      "id": "check-0004"
+    }
+  ],
+  "falsifier": "Notifications treated as new task phases or real follow-ups missed; kind-only/text guessing used; raw names/IDs/text exported; ambiguous metadata produces invented times/phases instead of unknown/partial; A/B control regresses; window boundary loses/duplicates phases; consumer decoder silently broken; reviewer finding unresolved; self-test claimed as final independent result.",
+  "goal": "Metadata-native phase segmentation using safe per-entry author/lineage/range facts, notifications excluded from task starts, follow-ups opening tasks, explicit unknown/partial ambiguity, multi-window/multi-task boundary consistency and preserved A/B control.",
+  "hypothesis": "Projecting only safe allowlisted native author kind/structural lineage facts and defining phase markers from task-opening input metadata (with notification inputs excluded, explicit range/task markers and honest unknown/partial when ambiguous) while supporting multiple task phases across paging windows and preserving the A/B rule will produce honest task phases without inventing tasks or guessing from text.",
+  "intervention": "Publish plan/assignment before edits. durable-metrics-max owns modules/metrics/index.mjs, new phase module (modules/metrics/phases.mjs) and phase tests; durable-edge-max projects safe author/lineage metadata in modules/reader/src/projection.mjs (coordinate field names through lead); lead owns shared extension schema/encode/CLI/docs/package/integration and coordinates decoder/consumer changes with audit-plugin-max. Add synthetic 513-entry/64-input controls (49 conversation + 15 subagent; final-stop cases; follow-up; ambiguous), preserve A/B control and paging window boundary integration; run full tests; bump SemVer/docs; independent review durable-review-max wait:true on exact candidate; record facts; report interface to main before reached; no npm publish/tag moves.",
+  "loopId": "loop-000001",
+  "loopSha256": "97f692247812e7bdc71793993e38b7772ff8517d3936cf6564ba808620cd6b8b",
+  "observation": "Main confirmed real-like shape: full 513-entry thread has 64 pi.harness.input entries with data.author.kind 49 conversation + 15 subagent; current projection discards author data and metrics treats every pi.harness.input as a phase marker, yielding 64 inputs -> 32 capped phases and 0 final-stop, which are NOT 64 tasks; kind alone cannot determine task boundaries. Author shape confirmed; raw names/IDs/text must not be exported.",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}

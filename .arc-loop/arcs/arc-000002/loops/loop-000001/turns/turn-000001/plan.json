@@ -1,0 +1,31 @@
+{
+  "alternative": "Raise maxEntriesPerThread/maxTasksPerThread hard caps or silently scan all pages inside one output. Rejected by main ('не поднятием лимита') and by bounded-output/consumer caps; another alternative is independent per-page analytics (rejected: double-counts ledger and corrupts pairs/phases at boundaries).",
+  "arcId": "arc-000002",
+  "checks": [
+    {
+      "criterion": "Reader paging/windows: readFrozenSnapshot and readHarnessSnapshot options accept explicit bounded entry and task windows/continuation/checkpoint within existing hard caps (threads<=16, entriesPerPage<=500, tasksPerPage<=512; no raising limits); paging uses only public Pi Durable 1.12.0 APIs and cursors with deterministic order; pages of the same frozen snapshot have no lost or duplicated entries/tasks, expose explicit coverage (observed/complete/window bounds) and per-thread continuation, keep source file/sidecars byte-identical with stable inputSha256, and a multi-page synthetic test (>500 entries and >512 tasks on multiple threads) reconstructs exactly the full ordered reference set.",
+      "id": "check-0001"
+    },
+    {
+      "criterion": "Contract/ATIF continuation and compatibility: extension schema/decoder and ATIF encoder expose window/coverage/continuation metadata explicitly and validator accepts paged documents without echoing values; existing 0.3.2 consumer contract remains valid or changes are explicitly coordinated with audit-plugin-max with a version bump; deterministic canonical JSON and repeated page runs are byte-identical; no raw content/arguments/results/paths/secrets.",
+      "id": "check-0002"
+    },
+    {
+      "criterion": "Boundary accounting: cumulative UsageDoc ledger is included/carried once and never summed again per page; tool pairs (call/result split across windows), phase boundaries (start/end split across windows) and ledger are reconciled across page boundaries via explicit checkpoint/boundary state so stitched multi-window metrics equal the complete single-reference audit (pairs, phases, tokens, cost, time) with no loss, duplicate or double count; synthetic controls cover boundary call/result, phase split and ledger-once.",
+      "id": "check-0003"
+    },
+    {
+      "criterion": "CLI/API and controls: CLI/API exposes the bounded paging/continuation flow (audit windows and continuation/checkpoint) with safe errors and exit codes; full npm test includes multi-page paging, source immutability, coverage, boundary pairs/phases/ledger, privacy canaries and all prior controls; docs/contract/README/CHANGELOG/version/package/lock/tar are synchronized; independent review durable-review-max and main's frozen-base verification are recorded; no npm publish/deploy, no tag moves and no other repository edits.",
+      "id": "check-0004"
+    }
+  ],
+  "falsifier": "Any lost or duplicated entry/task across pages; raising hard caps; source/sidecar modification or changing inputSha256 across pages; ledger counted more than once; wrong pair/phase/time/token/cost across boundary; non-deterministic output/checkpoint; old 0.3.2 consumer silently broken; raw args/results/text/paths/secrets; unresolved reviewer finding; self-tests treated as final instead of independent measurement.",
+  "goal": "Bounded resumable entry/task windows with checkpoint/continuation, explicit coverage, source immutability, ledger-once and correct cross-window pairs/phases; deterministic ATIF/consumer-compatible contract; verified on synthetic multi-page controls and main frozen base.",
+  "hypothesis": "Adding explicit per-thread entry/task windows with deterministic cursors, serializable checkpoint/continuation, coverage metadata, and a paging-aware composition/merge state (ledger fetched once; boundary pending calls/results and open phase state carried across pages) while keeping per-page hard caps unchanged will recover all entries/tasks across pages without loss/duplicates, preserve source identity, and keep pairs/phases/ledger semantics equal to a complete reference audit; consumer decoder/schema updates remain explicit and coordinated.",
+  "intervention": "Publish this plan before edits. Lead edits only shared contract/encode/CLI/docs/integration and reader reading/options window code (coordinating with durable-edge-max for projection and durable-metrics-max for metrics boundaries); implement bounded entry/task windows with explicit cursor/continuation/checkpoint and coverage; carry ledger-once and boundary state for pairs/phases; add multi-page synthetic controls (including parent-like 3426 entries and task-heavy >512 tasks, boundary pair and phase splits, source immutability, deterministic repeats); keep all old controls passing; bump SemVer/docs/CHANGELOG/package; independent review durable-review-max send wait:true on exact candidate; record facts via Arc Loop; report exact interface to main before reached; no npm publish/deploy/tag moves.",
+  "loopId": "loop-000001",
+  "loopSha256": "656ee0b32e3cd5f59479137b22839c4c9353d1f0f9f86b6ce86ef9d6b237e430",
+  "observation": "Main confirmed frozen archive: 29 selected threads, 13207 entries and 16793 tasks, >500 entries in 9 threads; current reader with 500-entry cap selects 8957 entries, parent 500/3426, audit 500/1181. Current reader has no continuation/checkpoint windows; pages truncate at limits and drop the rest; metrics/encoder receive only one bounded page; ledger is cumulative and must not be summed per page; tool pairs and phases can straddle window edges.",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}

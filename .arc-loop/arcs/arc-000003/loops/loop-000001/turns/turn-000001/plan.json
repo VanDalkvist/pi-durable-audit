@@ -1,0 +1,27 @@
+{
+  "alternative": "Change only projection inline or add a second metrics nested engine. Rejected: main requires dedicated nested module owned by durable-edge-max and one engine; also do not raise caps or inspect/copy raw arguments/results.",
+  "arcId": "arc-000003",
+  "checks": [
+    {
+      "criterion": "Dedicated nested projection module: durable-edge-max owns modules/reader/src/projection.mjs and a separate nested-count module (e.g. modules/reader/src/nested.mjs) that safely reads model[0].details.calls and model[0].nestedCalls shapes without executing or copying arguments/results/text; it emits only metadata facts distinguishing absent (null), explicit empty, present count and completeness/unknown; both shapes present are not double counted (deterministic precedence/union documented); count cap/truncation sets partial/truncated; malformed/oversized shapes handled safely; tests cover details.calls, nestedCalls, both, empty, malformed and canary non-leak.",
+      "id": "check-0001"
+    },
+    {
+      "criterion": "Metrics/ATIF integration: existing nested.callCount and nested.incompleteCount metrics (and phase/thread/total scopes) count details.calls entries correctly (synthetic real-like control: 299 entries with sum of model[0].details.calls.length = 162 gives nested.callCount 162), preserve native nestedCalls counts, avoid double counting when both exist, keep explicit absent/empty/incomplete states, and deterministic sorting/canonical JSON; extension schema/decoder changes (if any) are minimal, coordinated with audit-plugin-max, and do not silently break 0.3.2; no raw argument/result/path/secret leaks.",
+      "id": "check-0002"
+    },
+    {
+      "criterion": "Regression and acceptance: full npm test and docs/contract/README/CHANGELOG/version/package/tar are synchronized with SemVer; all existing controls (paging, phases A/B, tasks 150/80, chronology, pure no-fs decoder, sectionCount, clean consumer) pass; independent review durable-review-max and main's frozen-base verification are recorded through Arc Loop; no npm publish/deploy, no tag moves and no edits outside assigned modules by other owners.",
+      "id": "check-0003"
+    }
+  ],
+  "falsifier": "details.calls not counted or double counted with nestedCalls; raw arguments/results/error text/paths/leaked; absence/empty/incomplete conflated; cap/truncation wrong; existing nestedCalls/regression controls fail; consumer schema silently broken; reviewer finding unresolved; self-test claimed as final independent result.",
+  "goal": "Dedicated safe nested-count projection module and projection integration that distinguish absent/empty/incomplete, count details.calls and native nestedCalls without double counting or raw leakage, yielding correct nested.callCount/nested.incompleteCount and compatible contract/consumer.",
+  "hypothesis": "A dedicated nested-count module (modules/reader/src/nested.mjs) selecting native nestedCalls when present and otherwise details.calls array (metadata-only count/completeness, cap/truncation, no arg/result reads) wired into projection will make existing nested facts and metrics count correctly, keep absence/empty/incomplete explicit, avoid double counting when both exist, and remain compatible with 0.3.2 consumer schema.",
+  "intervention": "Publish plan/assignment before edits. durable-edge-max owns modules/reader/src/projection.mjs, new modules/reader/src/nested.mjs and reader tests; durable-metrics-max only reviews/consumes nested metrics if needed, no duplicate module; lead owns shared contract/encode/CLI/docs/package/integration and coordinates any extension/decoder change with audit-plugin-max. Add synthetic 299-entry/162-details-calls control, native nestedCalls, both-present, empty/absent/malformed/cap/canary cases; run full tests; bump SemVer/docs; independent review durable-review-max wait:true on exact candidate; record facts; report interface to main before reached; no npm publish/tag moves.",
+  "loopId": "loop-000001",
+  "loopSha256": "357495693933c9ee87fb71bcb5626d78670a81a045523bf0e5688ae0b9fe9e79",
+  "observation": "Main confirmed real frozen archive shape: sum(model[0].details.calls.length)=162 across entries, while current nested.callCount=0 because projection only reads model[0].nestedCalls and ignores details.calls; native nestedCalls shape remains supported. Real DBs are not opened by agents; synthetic controls must reproduce shapes.",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}

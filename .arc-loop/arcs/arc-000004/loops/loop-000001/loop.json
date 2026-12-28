@@ -1,0 +1,7 @@
+{
+  "arcId": "arc-000004",
+  "arcSha256": "5ec7797e4fc6e0e5b8161c2a1a3cf6fc5d86312d81c7bf8d1ec86987d43f542c",
+  "loopId": "loop-000001",
+  "question": "Can task/follow-up phase boundaries use native author/lineage/range metadata (49 conversation + 15 subagent inputs, 513-entry thread) so notifications never open fake tasks, follow-ups do, ambiguous cases stay unknown/partial, and window boundaries remain consistent with the published A/B control?",
+  "schemaVersion": 2
+}

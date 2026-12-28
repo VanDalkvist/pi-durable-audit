@@ -1,0 +1,19 @@
+{
+  "arcId": "arc-000003",
+  "criteria": [
+    {
+      "criterion": "Dedicated nested projection module: durable-edge-max owns modules/reader/src/projection.mjs and a separate nested-count module (e.g. modules/reader/src/nested.mjs) that safely reads model[0].details.calls and model[0].nestedCalls shapes without executing or copying arguments/results/text; it emits only metadata facts distinguishing absent (null), explicit empty, present count and completeness/unknown; both shapes present are not double counted (deterministic precedence/union documented); count cap/truncation sets partial/truncated; malformed/oversized shapes handled safely; tests cover details.calls, nestedCalls, both, empty, malformed and canary non-leak.",
+      "id": "ISC-1"
+    },
+    {
+      "criterion": "Metrics/ATIF integration: existing nested.callCount and nested.incompleteCount metrics (and phase/thread/total scopes) count details.calls entries correctly (synthetic real-like control: 299 entries with sum of model[0].details.calls.length = 162 gives nested.callCount 162), preserve native nestedCalls counts, avoid double counting when both exist, keep explicit absent/empty/incomplete states, and deterministic sorting/canonical JSON; extension schema/decoder changes (if any) are minimal, coordinated with audit-plugin-max, and do not silently break 0.3.2; no raw argument/result/path/secret leaks.",
+      "id": "ISC-2"
+    },
+    {
+      "criterion": "Regression and acceptance: full npm test and docs/contract/README/CHANGELOG/version/package/tar are synchronized with SemVer; all existing controls (paging, phases A/B, tasks 150/80, chronology, pure no-fs decoder, sectionCount, clean consumer) pass; independent review durable-review-max and main's frozen-base verification are recorded through Arc Loop; no npm publish/deploy, no tag moves and no edits outside assigned modules by other owners.",
+      "id": "ISC-3"
+    }
+  ],
+  "idealState": "Nested tool calls stored in the native model[0].nestedCalls shape and in the tool-result model[0].details.calls shape are projected and counted safely and deterministically without raw arguments/results: nested facts distinguish absence, explicit empty and incomplete, avoid double counting, cap deterministically, and produce correct nested.callCount / nested.incompleteCount metrics and ATIF extension metadata compatible with the consumer.",
+  "schemaVersion": 4
+}

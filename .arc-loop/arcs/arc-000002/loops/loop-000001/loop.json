@@ -1,0 +1,7 @@
+{
+  "arcId": "arc-000002",
+  "arcSha256": "56d86fabb201c36316d8b6616d22210cfcbfce5233140b1d9f771bff2b79309e",
+  "loopId": "loop-000001",
+  "question": "Can bounded entry/task paging with explicit continuation, coverage, stable source identity, ledger-once and boundary-safe pairs/phases let large frozen sessions (>500 entries, >512 tasks) be audited without raising hard limits?",
+  "schemaVersion": 2
+}

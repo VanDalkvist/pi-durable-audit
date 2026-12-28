@@ -1,0 +1,7 @@
+{
+  "arcId": "arc-000003",
+  "arcSha256": "704f70d97ad21754006d689526d8090ab65bb90408e672e93644906a94c4c57a",
+  "loopId": "loop-000001",
+  "question": "Can nested calls in model[0].details.calls and model[0].nestedCalls be projected safely into nested metadata so nested.callCount counts all 162 real-like nested calls without raw args/results, double counting or false absence/incomplete states?",
+  "schemaVersion": 2
+}
