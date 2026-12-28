@@ -11,7 +11,7 @@ export const AUDIT_TOOL_RESULT_SCHEMA = "pi-durable-audit.tool-result";
 export const DEFAULT_LIMITS = Object.freeze({
   maxThreads: 1,
   maxEntriesPerThread: 500,
-  maxTasksPerThread: 64,
+  maxTasksPerThread: 512,
 });
 
 function isHarnessLike(harness) {

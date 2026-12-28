@@ -1,6 +1,6 @@
 # Contract v1 — metadata-only ATIF v2.0 session audit
 
-Status: `pi-durable-audit` 0.2.0 pre-release. No old `arc-loop-audit.snapshot`/`projection` API is published as the new contract; no custom incompatible format is presented as ATIF.
+Status: `pi-durable-audit` 0.2.1 pre-release. No old `arc-loop-audit.snapshot`/`projection` API is published as the new contract; no custom incompatible format is presented as ATIF.
 
 ## 1. Public package interface
 
@@ -74,10 +74,10 @@ Then for each thread (sorted by `thread_id`): one `trajectory` record followed b
 ATIF v2.0 has no native tasks, ledger, phase boundaries, coverage, basis, address or method; this proven remainder is stored in the single extension namespace:
 
 - `meta.extensions[NS]`: `{ formatVersion: 1, status, issues, source, bounds, metrics }` — total-scope `MetricFacts`.
-- `trajectory.extensions[NS]`: `{ thread: { id, role, parentId, present, completeness }, phases, metrics, entries, tasks, ledger }` — `metrics` holds thread and phase scoped `MetricFacts`.
+- `trajectory.extensions[NS]`: `{ thread: { id, role, parentId, present, completeness }, truncation: { entries, entriesFields, unknownKind, tasks, ledger }, phases, metrics, entries, tasks, ledger }` — `metrics` holds thread and phase scoped `MetricFacts`. `truncation` records domain losses without hiding overall thread `completeness: "partial"`; entry-derived metrics use entries-domain completeness, tasks metrics use tasks-domain completeness, ledger metrics use ledger-domain completeness, and phases use entries-domain completeness plus boundary timestamps. `ENTRIES_TRUNCATED` degrades entry-derived facts; `TASKS_TRUNCATED` does not.
 - `step.extensions[NS]`: `{ entryId, kind, phaseId }` (the same tiny shape is used on actions).
 
-Effect Schema defines these shapes; `modules/contract/atif-extension.schema.json` is generated mechanically from it and tested for equality. Max bounds: 16 threads, 500 entries/thread, 64 tasks/thread, 32 phases/thread, 4096 metric facts per extension payload, ledger arrays max 64.
+Effect Schema defines these shapes; `modules/contract/atif-extension.schema.json` is generated mechanically from it and tested for equality. Max bounds: 16 threads, 500 entries/thread, 512 tasks/thread, 32 phases/thread, 4096 metric facts per extension payload, ledger arrays max 64.
 
 ### `MetricFact`
 
@@ -106,13 +106,13 @@ Metric catalog (thread/total; phase omits `tasks.*` and `ledger.*`; total omits 
 - entries: `entries.total`, `entries.user`, `entries.assistant`, `entries.toolResult`, `entries.system`, `entries.compaction`, `entries.reset`, `entries.harnessInput`, `entries.unknown`
 - tools: `toolCalls.total`, `toolResults.total`, `toolPairs.matched`, `toolPairs.unmatchedCalls`, `toolPairs.orphanResults`, `toolResults.errorCount`, `toolResults.errorUnknownCount`, `nested.callCount`, `nested.incompleteCount`
 - usage: `usage.presentCount`, `usage.missingCount`, `usage.placeholderCount`
-- tokens: `tokens.input`, `tokens.output`, `tokens.cacheRead`, `tokens.cacheWrite`, `tokens.reasoning`, `tokens.totalTokens`, `tokens.totalFormulaMismatchCount`
+- tokens: `tokens.input`, `tokens.output`, `tokens.cacheRead`, `tokens.cacheWrite`, `tokens.reasoning`, `tokens.totalTokens`, `tokens.totalFormulaMismatchCount` (with zero assistants: `not-applicable`, value null)
 - time: `time.wallMs` (max end − min start over non-system entries; assistant `[ts, ts+durationMs]`, tool-result `[ts−durationMs, ts]`, point otherwise), `time.activeMs` (union of assistant+tool-result intervals), `time.waitMs` (`wall-active`, **not** human wait)
-- cost: `cost.total`, `cost.providerReportedCount`, `cost.catalogEstimateCount`, `cost.missingCount`, `cost.provenance` (`provider|catalog-estimate|mixed`), `cost.payment` (always `unknown`/null)
+- cost: `cost.total`, `cost.providerReportedCount` (true), `cost.catalogEstimateCount` (false), `cost.provenanceUnknownCount` (`null`), `cost.missingCount`, `cost.provenance` (`provider|catalog-estimate|mixed|unknown`; `unknown` when all cost-bearing entries have null provenance and never labeled catalog estimate), `cost.payment` (always `unknown`/null)
 - tasks (thread/total): `tasks.total`, `tasks.byStatus`, `tasks.abortRequestedCount`, `tasks.abortRequestedUnknownCount`, `tasks.backgroundCount`, `tasks.backgroundUnknownCount`
 - ledger (thread only; ledger separate from entries; absent → all five `not-observed`/null): `ledger.present`, `ledger.modelUsages.count`, `ledger.toolUsages.count`, `ledger.models.totalTokens`, `ledger.tools.totalTokens`
 
-Rules: `reasoning` is a subset of `output` and never added again; `cacheRead`/`cacheWrite` are separate from `output`; error placeholders are excluded from token sums; totals of threads/phases only aggregate observed values with explicit coverage; missing values stay `null` with an explicit non-data state, never `0` or success. `state` is one of `observed|partial|not-observed|unavailable|unknown|not-applicable|unsupported`; `basis` is `exact|derived|heuristic|judgment`.
+Rules: completeness for independent metrics is domain-specific; `TASKS_TRUNCATED` leaves overall `status: "partial"` and thread `completeness: "partial"` but keeps entries/time/token/tool/cost/phase facts complete and values populated (including `time.wallMs`); `ENTRIES_TRUNCATED` degrades entry-derived facts and phase completeness while task metrics untainted by entries remain observed. `reasoning` is a subset of `output` and never added again; `cacheRead`/`cacheWrite` are separate from `output`; error placeholders are excluded from token sums; totals of threads/phases only aggregate observed values with explicit coverage; missing values stay `null` with an explicit non-data state, never `0` or success. `state` is one of `observed|partial|not-observed|unavailable|unknown|not-applicable|unsupported`; `basis` is `exact|derived|heuristic|judgment`.
 
 ### `PhaseFacts`
 
@@ -141,7 +141,7 @@ Rules: `reasoning` is a subset of `output` and never added again; `cacheRead`/`c
 - `source`: `{ kind: "pi-roam-worker-snapshot"|"pi-durable-session"|"synthetic-fixture", inputFormatVersion: "pi-roam-1.12.0"|"pi-durable-1.12.0"|"unknown", storeSchemaVersion: "unknown", completeness: "complete"|"partial"|"unknown", inputSha256: <64 hex>|null }`. `storeSchemaVersion` is always `"unknown"` because public Durable 1.12.0 does not expose it after removing the SQL gate. `inputSha256` is the sha256 of the copied frozen input main file when available.
 - `status`: `ok | partial | unsupported`. `unsupported` produces a valid meta-only ATIF document with empty threads/metrics and explicit issue code(s).
 - `issues`: safe codes only (`ALLOWED_THREAD_NOT_FOUND`, `ENTRIES_TRUNCATED`, `TASKS_TRUNCATED`, `UNKNOWN_ENTRY_KIND`, `ENTRY_FIELDS_TRUNCATED`, `LEDGER_INVALID`, `LEDGER_TRUNCATED`, `UNSUPPORTED_STORE_SCHEMA`, `UNSUPPORTED_TABLE_VERSION`, `UNSUPPORTED_DURABLE_TABLES`, `PHASES_TRUNCATED`, `NO_THREADS_PRESENT`).
-- `bounds`: `{ maxThreads, maxEntriesPerThread, maxTasksPerThread, maxPhasesPerThread }`.
+- `bounds`: `{ maxThreads (<=16), maxEntriesPerThread (<=500), maxTasksPerThread (<=512), maxPhasesPerThread (<=32) }`.
 
 ## 5. Errors
 
@@ -151,7 +151,7 @@ Reader errors are `PiDurableReaderError` with safe `code` and optional original 
 
 ```sh
 npm pack --silent
-npm install --ignore-scripts ./pi-durable-audit-0.2.0.tgz
+npm install --ignore-scripts ./pi-durable-audit-0.2.1.tgz
 ```
 
 The tarball installs only `effect` and `ajv`; optional Pi peers are not installed and `import "pi-durable-audit/schema"` never imports `@earendil-works/*`. A consumer (for example Arc Loop Audit's report/adapter) depends on `pi-durable-audit` and calls `decodeAtifAuditDocument`; it defines no second field schema, no second metric engine and no ATIF reimplementation. Official ATIF v2.0 validation can additionally be run with the Python CLI `atif` 2.0.0.

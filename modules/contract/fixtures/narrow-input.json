@@ -74,7 +74,14 @@
         }
       ],
       "tasks": [],
-      "ledger": null
+      "ledger": null,
+      "truncation": {
+        "entries": false,
+        "entriesFields": false,
+        "unknownKind": false,
+        "tasks": false,
+        "ledger": false
+      }
     }
   ]
 }

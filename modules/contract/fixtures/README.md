@@ -13,7 +13,7 @@ These files are synthetic only. No real database, session, prompt, path or secre
 ## Expected results
 
 - Public decoder `validateAtifAuditDocument` / `decodeAtifAuditDocument`:
-  - positive: `{ ok: true }`, decoded `audit` with phases `phase-1`/`phase-2`, 122 thread/phase metric facts and 43 total metric facts (165 facts total);
+  - positive: `{ ok: true }`, decoded `audit` with phases `phase-1`/`phase-2`, 125 thread/phase metric facts and 44 total metric facts (169 facts total);
   - negative: `{ ok: false, findings: [{code:"schema-violation",line:1},{code:"non-inclusive-tokens",line:4},{code:"non-contiguous-step-id",line:6}] }`, no canary in findings.
 - Official ATIF Python CLI 2.0.0 (`harbor-framework/atif` commit `8fae085020bd737a3fc712cfbcae032cb8433c49`), strict validation:
   `uv run --python 3.12 --with 'atif[cli]==2.0.0' atif validate --strict --json narrow.atif.jsonl` -> 0 findings;

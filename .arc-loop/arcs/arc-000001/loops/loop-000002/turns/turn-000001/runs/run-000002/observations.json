@@ -1,0 +1,57 @@
+{
+  "arcId": "arc-000001",
+  "assignmentSha256": "1ddfcb5a7e36206c9b41e20a5b04f5bc07f5d4351b0fb5135bffa6c35c0ab94c",
+  "checks": [
+    {
+      "id": "check-0001",
+      "outcome": "NOT_RUN",
+      "reason": "Reader module is owned by durable-edge-max (assignment run-000001); metrics assignment did not perform reader checks."
+    },
+    {
+      "id": "check-0002",
+      "outcome": "NOT_RUN",
+      "reason": "Durable extension/plugin belongs to lead; metrics assignment did not invoke Durable extension."
+    },
+    {
+      "id": "check-0003",
+      "outcome": "NOT_RUN",
+      "reason": "Public ATIF contract/decoder belongs to lead; metrics verified only Effect Schema decode of its facts inside lead integration."
+    },
+    {
+      "evidence": "git show --stat 2f114ee (only modules/metrics/**); node --test modules/metrics/test/*.test.mjs (14 pass); modules/metrics/README.md; Effect Schema decode of narrow fixture output: 165 MetricFacts + 2 PhaseFacts, 0 bad; integrated encode/validate in a004203.",
+      "id": "check-0004",
+      "observed": "computeMetrics(input) in modules/metrics/index.mjs (commit 2f114eeda728de0998b2756c628e52087c63173b) computes all ISC-4 analytics for NormalizedAuditInput in one pure deterministic engine: entry/kind counts; exact multiset toolCallId pairs/unmatchedCalls/orphanResults; tool error+unknown counts; nested callCount/incompleteCount; usage present/missing/placeholder with error placeholders excluded from sums; tokens input/output/cacheRead/cacheWrite/reasoning/totalTokens with reasoning subset of output never double-counted, cacheRead separate, totalFormulaMismatchCount checking input+output+cacheRead+cacheWrite; cost total/provenance(provider|catalog-estimate|mixed)/counts and cost.payment always unknown/null; tasks total/byStatus plus abortRequested/background true+unknown counts; ledger separate thread-only with absent=>not-observed; time wall(max end-min start)/active(interval union)/wait(wall-active) with explicit methods; every MetricFact has state,basis,value,coverage,address(source/thread/phase/field),method; missing data yields unknown/partial/not-observed/not-applicable/null never zero; thread/phase/total scopes deterministic sorted by id. Tests 14/14 pass.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "modules/metrics/test/metrics.test.mjs tests; commit 2f114ee; encodeAuditAtif phase range fix at a004203 respects truncated next-marker boundary; contract positive fixture phases phase-1/phase-2.",
+      "id": "check-0005",
+      "observed": "computeMetrics emits deterministic per-thread PhaseFacts (method input-to-first-final-stop-v1, basis derived): markers are pi.harness.input in stored entry order, else pi.user; each marker starts phase-N ending at first pi.assistant stopReason=stop before next marker/end; narrow fixture gives task [1000,1200] and follow-up [2000,2150]; synthetic published A/B control confirms second-input start to first final-stop completion and follow-up phase-3 excluded from phase-2 metrics; missing timestamp/duration or out-of-order timestamps give partial/unknown boundaries with null duration/endTimestamp (never invented); unterminated and no-final-stop-before-next-input phases keep range metrics with partial boundaries; >32 markers truncate with PHASES_TRUNCATED and status partial; phase-scoped metrics coexist with whole-thread and total metrics; total time is global interval span/union.",
+      "outcome": "PASS"
+    },
+    {
+      "id": "check-0006",
+      "outcome": "NOT_RUN",
+      "reason": "Effect Schema/Scope public contract and reader resource lifetime belong to lead/edge; metrics module is pure with no resources."
+    },
+    {
+      "id": "check-0007",
+      "outcome": "NOT_RUN",
+      "reason": "Consumer/CLI/clean install verification belongs to lead; metrics module has no CLI or package ownership."
+    },
+    {
+      "id": "check-0008",
+      "outcome": "NOT_RUN",
+      "reason": "Package/docs/version/before-after ledger belong to lead."
+    },
+    {
+      "id": "check-0009",
+      "outcome": "NOT_RUN",
+      "reason": "Arc Loop composite observation/review belongs to lead; this entry records metrics author facts."
+    }
+  ],
+  "loopId": "loop-000002",
+  "runId": "run-000002",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}

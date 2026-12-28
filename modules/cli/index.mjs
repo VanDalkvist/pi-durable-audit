@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { readFrozenSnapshot, PiDurableReaderError } from "../reader/index.mjs";
 import { computeMetrics } from "../metrics/index.mjs";
 import { encodeAuditAtif } from "../contract/encode.mjs";
-import { decodeAtifAuditDocument, ATIF_AUDIT_EXTENSION_NAMESPACE } from "../contract/index.mjs";
+import { decodeAtifAuditDocument, validateAtifAuditDocument, ATIF_AUDIT_EXTENSION_NAMESPACE } from "../contract/index.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PKG = JSON.parse(readFileSync(join(HERE, "..", "..", "package.json"), "utf8"));
@@ -25,7 +25,7 @@ audit options:
   --role <id=role>               role for an allowlisted thread: main|reviewer|worker|unknown
   --max-threads <n>              1..16 (required bound)
   --max-entries-per-thread <n>   1..500 (required bound)
-  --max-tasks-per-thread <n>     1..64 (required bound)
+  --max-tasks-per-thread <n>     1..512 (required bound)
   --json                         emit only the ATIF v2.0 NDJSON document on stdout (same as default)
 
 Output: ATIF v2.0 trajectories NDJSON on stdout; diagnostics on stderr. Exit 0 when a document is produced
@@ -136,6 +136,10 @@ export async function runCli(argv, io = { stdout: process.stdout, stderr: proces
       const input = await readFrozenSnapshot(parsed.options);
       const facts = computeMetrics(input);
       const ndjson = encodeAuditAtif(input, facts);
+      const selfCheck = validateAtifAuditDocument(ndjson);
+      if (!selfCheck.ok) {
+        throw Object.assign(new Error("ATIF_SELF_VALIDATION_FAILED"), { code: "ATIF_SELF_VALIDATION_FAILED" });
+      }
       io.stdout.write(ndjson);
       return 0;
     }

@@ -2,7 +2,7 @@
 
 Standalone public **Pi Durable** session-audit plugin and explicit offline edge. It reads explicitly selected frozen sessions or an already-open public Pi Durable 1.12.0 `Harness` without Pi Roam or Arc Loop at runtime, and produces a deterministic **metadata-only ATIF v2.0 `trajectories` NDJSON** document with ready metrics, provenance, coverage and intra-thread phase boundaries (task vs follow-up).
 
-Status: **0.2.0 pre-release**, not published to npm. Only synthetic inputs and public sources live in Git, tests and the package. No live-store discovery, network, LLM, telemetry or database access from project tools. Real session databases must never be opened or published by this project.
+Status: **0.2.1 pre-release**, not published to npm (0.2.0 was the pre-review candidate; fixes in 0.2.1). Only synthetic inputs and public sources live in Git, tests and the package. No live-store discovery, network, LLM, telemetry or database access from project tools. Real session databases must never be opened or published by this project.
 
 ## Public surface
 
@@ -61,14 +61,16 @@ ATIF has no native phase/task/ledger/coverage/basis/address/method concepts, so 
 `ATIF_AUDIT_EXTENSION_NAMESPACE = "https://github.com/VanDalkvist/pi-durable-audit/schema/audit/v1"`
 
 - `meta.extensions[NS]`: `{ formatVersion: 1, status, issues, source, bounds, metrics }` (total-scope `MetricFacts`).
-- `trajectory.extensions[NS]`: `{ thread: { id, role, parentId, present, completeness }, phases, metrics, entries, tasks, ledger }` (`metrics` = thread + phase scope facts; `entries`/`tasks`/`ledger` are the metadata-only frozen facts).
+- `trajectory.extensions[NS]`: `{ thread: { id, role, parentId, present, completeness }, truncation: { entries, entriesFields, unknownKind, tasks, ledger }, phases, metrics, entries, tasks, ledger }` (`metrics` = thread + phase scope facts; `entries`/`tasks`/`ledger` are the metadata-only frozen facts).
+
+Completeness is domain-specific for independent metrics: a thread truncated only in `tasks` keeps overall `completeness: "partial"` and `status: "partial"` with `TASKS_TRUNCATED`, while entries/time/token/tool/phase metrics remain `observed`/`complete`; tasks metrics are `partial`. Conversely `ENTRIES_TRUNCATED` degrades entry-derived metrics and phase completeness, while task metrics unaffected by entries remain observed. Bounds: 16 threads, 500 entries/thread, **512 tasks/thread**, 32 phases/thread.
 - `step.extensions[NS]`: `{ entryId, kind, phaseId }` (same shape on actions).
 
 Every `MetricFact` carries `id`, `scope`, `metric`, `state` (`observed|partial|not-observed|unavailable|unknown|not-applicable|unsupported`), `basis` (`exact|derived|heuristic|judgment`), `value`, `coverage`, `address` `{ sourceKind: "audit-document", sourceId, threadId, phaseId, entryId, field }` and `method`. Non-data states have `value: null`, never `0`/success. `PhaseFacts` carry boundary entry ids/timestamps, `endStatus`, `durationMs`, `completeness`, `method: "input-to-first-final-stop-v1"`, `basis: "derived"`.
 
 Phase rule: input markers are `pi.harness.input` entries when present, otherwise `pi.user` (pure Durable). Each marker starts a phase ending at the first `pi.assistant` with `stopReason === "stop"` before the next marker (inclusive), or explicitly unterminated/interrupted with partial/unknown coverage. A later input starts a follow-up phase excluded from the previous one. At most 32 phases per thread; excess markers truncate with `PHASES_TRUNCATED` and status `partial`.
 
-The decoded `audit` object returned by `decodeAtifAuditDocument` flattens this to `{ formatVersion, status, issues, source, bounds, metrics, threads }`; each thread has `{ id, role, parentId, present, completeness, phases, metrics, entries, tasks, ledger }`. Consumers must use these ready facts/cells and must not recompute analytics or declare a second field schema.
+The decoded `audit` object returned by `decodeAtifAuditDocument` flattens this to `{ formatVersion, status, issues, source, bounds, metrics, threads }`; each thread has `{ id, role, parentId, present, completeness, truncation, phases, metrics, entries, tasks, ledger }`. Consumers must use these ready facts/cells and must not recompute analytics or declare a second field schema.
 
 ## Pi Durable extension (plugin) — pure Durable proof
 
@@ -109,7 +111,7 @@ CLI:
 
 ```sh
 pi-durable-audit audit --snapshot frozen.sqlite --thread 1 --role 1=main \
-  --max-threads 4 --max-entries-per-thread 100 --max-tasks-per-thread 10 > audit.atif.jsonl
+  --max-threads 4 --max-entries-per-thread 100 --max-tasks-per-thread 256 > audit.atif.jsonl
 pi-durable-audit validate audit.atif.jsonl
 pi-durable-audit schema
 ```

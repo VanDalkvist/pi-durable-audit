@@ -7,6 +7,7 @@ import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { Harness, createRegistry, recordUsage } from "@earendil-works/pi-durable";
 import { StoreStorage } from "@earendil-works/pi-durable/storage/store";
 import { createModels } from "@earendil-works/pi-ai/models";
+import { DatabaseSync } from "node:sqlite";
 
 export const CANARIES = Object.freeze({
   userText: "SYNTH_CANARY_USER_TEXT_7a1f",
@@ -114,4 +115,31 @@ export async function makeTempDir(prefix = "pi-durable-audit-test-") {
 }
 export async function removeTempDir(dir) {
   await rm(dir, { recursive: true, force: true });
+}
+
+/**
+ * Test-only instrumentation: append synthetic task rows to a synthetic worker snapshot
+ * (never used by product code; keeps table definition/version stamps consistent).
+ */
+export function addSyntheticTasks(dbPath, countsByConversation, startId = 9000) {
+  const db = new DatabaseSync(dbPath);
+  try {
+    const insert = db.prepare(
+      'INSERT INTO "pi.harness.durable:tasks" (id, conversation_id, kind, status, abort_requested, background, record, "record$v", "$v") VALUES (?, ?, ?, ?, ?, ?, ?, 1, 2)',
+    );
+    let id = startId;
+    for (const [conversationId, count] of Object.entries(countsByConversation)) {
+      for (let i = 0; i < count; i += 1) {
+        const record = {
+          id, conversationId: Number(conversationId), kind: "pi.synthetic", state: { status: i % 2 ? "terminal" : "running" },
+          startedAt: 1766900000000 + i, endedAt: i % 2 ? 1766900000000 + i + 10 : null,
+          abortRequested: i % 5 === 0, background: i % 3 === 0,
+        };
+        insert.run(id, Number(conversationId), "pi.synthetic", record.state.status, record.abortRequested ? 1 : 0, record.background ? 1 : 0, JSON.stringify(record));
+        id += 1;
+      }
+    }
+  } finally {
+    db.close();
+  }
 }

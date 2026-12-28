@@ -1,16 +1,19 @@
 # Changelog
 
-## 0.2.0 (unreleased pre-release candidate)
+## 0.2.1 (unreleased pre-release candidate)
 
-- Initial public metadata-only session audit: explicit frozen snapshot (Pi Roam 1.12.0 worker layout) and live/read-only pure Pi Durable 1.12.0 `Harness` sources, read only through public Pi Durable/Chord APIs (`modules/reader`).
-- Deterministic single analytics engine (`modules/metrics`): entry/tool/usage/token/cost/tasks/ledger metrics plus wall/active/wait interval metrics, with state/basis/value/coverage/address/method and intra-thread task/follow-up phases (`input-to-first-final-stop-v1`).
-- Public transfer document is a valid metadata-only **ATIF v2.0 `trajectories` NDJSON** document built with the official Apache-2.0 ATIF JSON Schema 2020-12 (`modules/contract`); audit-specific facts live in the namespace `https://github.com/VanDalkvist/pi-durable-audit/schema/audit/v1`.
-- One public schema/decoder source (`pi-durable-audit/schema`): Effect Schema for the extension plus generated JSON Schema 2020-12 (`./atif.schema.json`), official ATIF schemas reused unchanged, Ajv2020 validation and document/semantic rules; no Pi dependency on schema import.
-- Real Pi Durable extension (`pi-durable-audit/durable`): `createAuditExtension({ harness })` registers the read-only `session_audit` tool via `defineExtension`/`defineTool`; install/uninstall through a public Durable `registry`. Pure-Durable faux-provider proof included.
-- CLI `pi-durable-audit` (`audit`, `validate`, `schema`, `--help`, `--version`).
-- Removed from the reader path: hand-written SQL schema/row-version gate, hand-written Chord delta decoder, metadata-SQL fallback, duplicate validation/count engine from `arc-loop-audit` baseline `ab5b2af`. See `docs/before-after.md` and known losses.
-- Version 0.1.0 was an early skeleton tag and is left unchanged.
+- Fixes from independent review and real-snapshot aggregate check:
+  - `normalized` thread facts now carry `truncation: { entries, entriesFields, unknownKind, tasks, ledger }`; independent metrics/phases use their own domain completeness, so `TASKS_TRUNCATED` keeps overall `status: partial`, thread completeness `partial` and task metrics `partial` without degrading entries/time/token/tool/phase metrics. Counterexample with `ENTRIES_TRUNCATED` still degrades entry-derived metrics and phase completeness.
+  - Safe tasks bound raised from 64 to 512 (explicit `maxTasksPerThread` 1..512) so real cases with 150/80 tasks fit; extension schema `bounds.maxTasksPerThread` updated; extension default limit 512.
+  - Reader projection rejects fractional/unsafe token counts, out-of-RFC3339-range timestamps and control characters in string identifiers (null + partial), instead of producing ATIF-invalid documents; whitespace tool names remain accepted; timestamp ISO conversion is range-guarded.
+  - CLI `audit` self-validates the generated ATIF document and fails safely (`ATIF_SELF_VALIDATION_FAILED`, exit 1) instead of printing an invalid document with exit 0.
+  - Metrics: cost provenance distinguishes `totalFromProvider: null` (`cost.provenanceUnknownCount`; provenance `unknown`/`mixed`, never `catalog-estimate`); `tokens.totalFormulaMismatchCount` is `not-applicable` with zero assistants.
+  - Encoder cleanup; Changelog/tag history clarified; version 0.2.1 (tag `v0.2.0` remains the pre-review candidate `a004203` and is not moved).
+
+## 0.2.0
+
+- Initial public metadata-only session audit candidate (tag `v0.2.0` at `a004203`): explicit frozen snapshot and live/read-only pure Pi Durable 1.12.0 `Harness` sources, deterministic metrics/phases, valid metadata-only ATIF v2.0 `trajectories` NDJSON transfer with official schemas and extension namespace, real Durable extension (`session_audit`), CLI, clean-consumer proof, official Python CLI validation. Superseded by 0.2.1 fixes.
 
 ## 0.1.0
 
-- Early scope skeleton only (`README.md`, `AGENTS.md`, `.gitignore`); no runtime code.
+- Early scope skeleton only (scope README/AGENTS, `.gitignore`, package skeleton/fixture); no runtime code. Tag `v0.1.0` points at `36fca0d`.

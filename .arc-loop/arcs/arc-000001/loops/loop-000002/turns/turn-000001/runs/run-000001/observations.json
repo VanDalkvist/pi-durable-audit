@@ -1,0 +1,57 @@
+{
+  "arcId": "arc-000001",
+  "assignmentSha256": "da6940a332739720cef0044cfd1838e05cf797e3a6da6e9cac9df8a22749dba2",
+  "checks": [
+    {
+      "evidence": "commit c0a99be05174871bc75265ede525e881170bc4dd; modules/reader/README.md; modules/reader/index.mjs; modules/reader/src/{frozen,reading,projection,options,errors,constants,harness}.mjs; node --test modules/reader/test/*.test.mjs 30/30 pass",
+      "id": "check-0001",
+      "observed": "modules/reader/** implements ISC-1: readFrozenSnapshot(options) accepts only one explicit regular frozen file + allowlisted decimal thread ids + bounded limits (Effect Schema strict excess rejection), copies main and (only for WAL header) existing -wal bytes into private 0700 temp dir with 0600 files under Effect Scope acquireRelease, never opens source with SQLite and leaves source/sidecars byte-identical (no -shm/-wal created). Reads only through public Pi Durable 1.12.0: openNodeSqliteDatabase(copy,{mode:'read-only'}) -> openStore(sqliteBackend(db),BACKGROUND_CONTEXT) -> StoreStorage.open(store,'pi.harness.durable',ctx) -> Harness.open(storage,{models,registry,readOnly:true},ctx). Server stores (server/store.sqlite* incl symlink), directories and missing/unreadable/invalid files refused with safe codes. No SQL schema/row gate, no Chord delta decoder, no metadata-SQL fallback (source static test); entries via Conversation.entries with minEntryId=parent.at+1 for forks, tasks via Tx.scanTasks, ledger via harness.snapshot(UsageDoc). Old/new/missing store schema, table migrations/newer table version, fingerprint mismatch, missing tables, UTF-16 -> status unsupported threads[] source unknown inputSha256 null with UNSUPPORTED_STORE_SCHEMA|UNSUPPORTED_TABLE_VERSION|UNSUPPORTED_DURABLE_TABLES; non-SQLite/invalid header -> INVALID_SNAPSHOT_FILE; corrupt SQLite/JSON -> PiDurableReaderError SNAPSHOT_CORRUPT with original provider failure as cause; other provider failures READ_FAILED with cause. readHarnessSnapshot(harness, options) reads already-open live/readOnly public Harness with reads only (no close, no write). Missing allowlisted thread present:false/completeness unknown/ALLOWED_THREAD_NOT_FOUND; truncation/unknown kind/unknown fields/flags handled; metadata-only allowlist no content/args/paths/secrets. Known public-API limitation retained and reported: 1.12.0 read path ignores row-level $v/record$v (documenting test reads such mutated fixture as ok, no SQL gate added); corrupt/missing WAL on WAL-mode snapshot yields explicit unsupported.",
+      "outcome": "PASS"
+    },
+    {
+      "id": "check-0002",
+      "outcome": "NOT_RUN",
+      "reason": "Owned by lead (extension/package) and composite observation; reader only includes readHarnessSnapshot on public Harness."
+    },
+    {
+      "id": "check-0003",
+      "outcome": "NOT_RUN",
+      "reason": "Owned by lead (ATIF contract/schema); reader emits internal NormalizedAuditInput."
+    },
+    {
+      "id": "check-0004",
+      "outcome": "NOT_RUN",
+      "reason": "Owned by durable-metrics-max; reader output feeds computeMetrics."
+    },
+    {
+      "id": "check-0005",
+      "outcome": "NOT_RUN",
+      "reason": "Owned by durable-metrics-max; reader preserves storage entry order/stopReason/timestamps needed for phases."
+    },
+    {
+      "evidence": "commit c0a99be..; modules/reader/src/options.mjs; frozen.mjs; modules/reader/test/*.test.mjs 30/30 pass",
+      "id": "check-0006",
+      "observed": "Reader edge part of ISC-6 verified: options/limits validated by Effect Schema strict decode (excess/malformed/oversized/type rejected with safe codes without echoing values); temp dir + read-only SQLite DB + Chord Store + StoreStorage + readOnly Harness acquired/released through Effect.acquireRelease/scoped (LIFO cleanup verified in isolated TMPDIR after success, unsupported and corrupt/failure paths; no temp entries left); negative controls cover old/new/missing store schema, old/new/altered table definitions, missing tables, UTF-16, corrupt/non-SQLite/truncated and WAL-corrupt/missing snapshots, malformed/oversized/extra options, missing allowlisted thread, truncation at entry/task bounds, unknown kind/fields, negative values -> null+partial; original provider failures preserved as Error.cause (corrupt SQLite error cause; corrupt row JSON keeps SyntaxError in cause chain; stub harness rejection cause identity equal to sentinel; messages contain no paths/values). ATIF schema/decoder/extension Effect Schema source and package/CLI validation belong to lead modules.",
+      "outcome": "PASS"
+    },
+    {
+      "id": "check-0007",
+      "outcome": "NOT_RUN",
+      "reason": "Owned by lead (public interface/consumer integration)."
+    },
+    {
+      "id": "check-0008",
+      "outcome": "NOT_RUN",
+      "reason": "Owned by lead (before/after ledger, package, docs)."
+    },
+    {
+      "id": "check-0009",
+      "outcome": "NOT_RUN",
+      "reason": "Owned by lead (assignments, review, assessment); reader assignment run-000001 facts delivered directly to lead before composite observe."
+    }
+  ],
+  "loopId": "loop-000002",
+  "runId": "run-000001",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}

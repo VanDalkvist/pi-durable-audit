@@ -16,7 +16,8 @@ const METADATA_ONLY_REDACTION = Object.freeze({
   redactions: [{ strategy: "omitted", reason: "policy", code: "METADATA_ONLY_ALLOWLIST" }],
 });
 const finite = (v) => typeof v === "number" && Number.isFinite(v);
-const iso = (ms) => (finite(ms) ? new Date(ms).toISOString() : undefined);
+const MAX_RFC3339_MS = 253402300799999;
+const iso = (ms) => (finite(ms) && ms >= 0 && ms <= MAX_RFC3339_MS ? new Date(ms).toISOString() : undefined);
 
 function sortKeysDeep(value) {
   if (Array.isArray(value)) return value.map(sortKeysDeep);
@@ -245,9 +246,6 @@ export function encodeAuditAtif(input, facts) {
     const steps = [];
     for (let i = 0; i < thread.entries.length; i += 1) {
       const entry = thread.entries[i];
-      if (entry.kind === "pi.tool-result" && usedResults.has(entry.id)) {
-        // matched result was already folded into its action? Check below; only used after assistant processed.
-      }
       if (entry.kind === "pi.tool-result" && toolResultsById.get(entry.toolCallId)?.entry.id === entry.id) {
         continue;
       }
@@ -274,6 +272,9 @@ export function encodeAuditAtif(input, facts) {
             parentId: thread.parentId,
             present: thread.present,
             completeness: thread.completeness,
+          },
+          truncation: thread.truncation ?? {
+            entries: false, entriesFields: false, unknownKind: false, tasks: false, ledger: false,
           },
           phases,
           metrics: metrics.filter((cell) => cell.scope?.threadId === thread.id),

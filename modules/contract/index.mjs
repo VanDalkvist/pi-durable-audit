@@ -447,6 +447,7 @@ export function decodeAtifAuditDocument(input) {
       parentId: ext.thread.parentId,
       present: ext.thread.present,
       completeness: ext.thread.completeness,
+      truncation: ext.truncation,
       phases: ext.phases,
       metrics: ext.metrics,
       entries: ext.entries,

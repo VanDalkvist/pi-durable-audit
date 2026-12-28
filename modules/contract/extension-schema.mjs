@@ -5,7 +5,7 @@ export const ATIF_AUDIT_EXTENSION_NAMESPACE =
 export const ATIF_AUDIT_EXTENSION_SCHEMA_ID =
   "https://github.com/VanDalkvist/pi-durable-audit/schema/audit/v1/atif-extension.schema.json";
 export const ATIF_SCHEMA_VERSION = "ATIF-v2.0";
-export const MAX_BOUNDS = Object.freeze({ maxThreads: 16, maxEntriesPerThread: 500, maxTasksPerThread: 64, maxPhasesPerThread: 32 });
+export const MAX_BOUNDS = Object.freeze({ maxThreads: 16, maxEntriesPerThread: 500, maxTasksPerThread: 512, maxPhasesPerThread: 32 });
 
 const named = (name, schema) => schema.annotate({ identifier: name });
 const nonneg = S.Finite.check(S.isGreaterThanOrEqualTo(0));
@@ -14,6 +14,7 @@ const digest = S.String.check(S.isPattern(/^[a-f0-9]{64}$/u));
 const token = (max) => S.String.check(S.isPattern(/^[a-z0-9][a-z0-9-]{0,63}$/u), S.isMaxLength(max));
 const safeCode = S.String.check(S.isPattern(/^[A-Z][A-Z0-9_]{1,63}$/u));
 const fieldPath = S.String.check(S.isPattern(/^[A-Za-z][A-Za-z0-9_.+\-\[\]]{0,127}$/u));
+const printable = (max) => S.String.check(S.isPattern(new RegExp("^[^\\u0000-\\u001F\\u007F]{1," + max + "}$", "u")));
 
 export const ENTRY_KINDS = [
   "pi.user", "pi.assistant", "pi.tool-result", "pi.system",
@@ -40,7 +41,7 @@ const Usage = named("UsageFacts", S.Struct({
   totalFromProvider: S.NullOr(S.Boolean),
 }));
 const ToolCall = named("ToolCallFact", S.Struct({
-  id: S.String.check(S.isPattern(/^\S{1,128}$/u)), name: S.String.check(S.isPattern(/^\S{1,128}$/u)),
+  id: printable(128), name: printable(128),
 }));
 const Nested = named("NestedFact", S.Struct({
   present: S.Boolean, complete: S.NullOr(S.Boolean),
@@ -62,20 +63,20 @@ const EntryAssistant = named("EntryAssistant", S.Struct({
 }));
 const EntryToolResult = named("EntryToolResult", S.Struct({
   ...baseEntryFields, kind: S.Literal("pi.tool-result"),
-  toolCallId: S.NullOr(S.String.check(S.isPattern(/^\S{1,128}$/u))),
-  toolName: S.NullOr(S.String.check(S.isPattern(/^\S{1,128}$/u))),
+  toolCallId: S.NullOr(printable(128)),
+  toolName: S.NullOr(printable(128)),
   isError: S.NullOr(S.Boolean), nested: S.NullOr(Nested),
 }));
 const EntrySystem = named("EntrySystem", S.Struct({
   ...baseEntryFields, kind: S.Literal("pi.system"),
-  sectionKeys: S.Array(S.String.check(S.isMaxLength(128))).check(S.isMaxLength(64)),
-  toolsAdded: S.Array(S.String.check(S.isMaxLength(128))).check(S.isMaxLength(64)),
-  toolsRemoved: S.Array(S.String.check(S.isMaxLength(128))).check(S.isMaxLength(64)),
+  sectionKeys: S.Array(printable(128)).check(S.isMaxLength(64)),
+  toolsAdded: S.Array(printable(128)).check(S.isMaxLength(64)),
+  toolsRemoved: S.Array(printable(128)).check(S.isMaxLength(64)),
 }));
 const EntryCompaction = named("EntryCompaction", S.Struct({
   ...baseEntryFields, kind: S.Literal("pi.compaction"),
   reason: S.NullOr(S.Literals(COMPACTION_REASONS)),
-  head: S.NullOr(S.String.check(S.isPattern(/^\S{1,128}$/u))),
+  head: S.NullOr(printable(128)),
 }));
 const EntryReset = named("EntryReset", S.Struct({
   ...baseEntryFields, kind: S.Literal("pi.reset"), hadHandoff: S.Boolean,
@@ -173,8 +174,12 @@ export const DocumentExtensionSchema = named("AuditDocumentExtension", S.Struct(
   bounds: BoundsSchema,
   metrics: Metrics,
 }));
+export const TruncationSchema = named("AuditTruncation", S.Struct({
+  entries: S.Boolean, entriesFields: S.Boolean, unknownKind: S.Boolean, tasks: S.Boolean, ledger: S.Boolean,
+}));
 export const ThreadExtensionSchema = named("AuditThreadExtension", S.Struct({
   thread: ThreadRef,
+  truncation: TruncationSchema,
   phases: S.Array(PhaseFactsSchema).check(S.isMaxLength(MAX_BOUNDS.maxPhasesPerThread)),
   metrics: Metrics,
   entries: S.Array(EntryFactsSchema).check(S.isMaxLength(MAX_BOUNDS.maxEntriesPerThread)),

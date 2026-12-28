@@ -101,7 +101,7 @@
           "type": "number",
           "multipleOf": 1,
           "minimum": 1,
-          "maximum": 64
+          "maximum": 512
         },
         "maxPhasesPerThread": {
           "type": "number",
@@ -479,6 +479,34 @@
         "parentId",
         "present",
         "completeness"
+      ],
+      "additionalProperties": false
+    },
+    "AuditTruncation": {
+      "type": "object",
+      "properties": {
+        "entries": {
+          "type": "boolean"
+        },
+        "entriesFields": {
+          "type": "boolean"
+        },
+        "unknownKind": {
+          "type": "boolean"
+        },
+        "tasks": {
+          "type": "boolean"
+        },
+        "ledger": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "entries",
+        "entriesFields",
+        "unknownKind",
+        "tasks",
+        "ledger"
       ],
       "additionalProperties": false
     },
@@ -892,11 +920,11 @@
       "properties": {
         "id": {
           "type": "string",
-          "pattern": "^\\S{1,128}$"
+          "pattern": "^[^\\u0000-\\u001F\\u007F]{1,128}$"
         },
         "name": {
           "type": "string",
-          "pattern": "^\\S{1,128}$"
+          "pattern": "^[^\\u0000-\\u001F\\u007F]{1,128}$"
         }
       },
       "required": [
@@ -1081,7 +1109,7 @@
           "anyOf": [
             {
               "type": "string",
-              "pattern": "^\\S{1,128}$"
+              "pattern": "^[^\\u0000-\\u001F\\u007F]{1,128}$"
             },
             {
               "type": "null"
@@ -1092,7 +1120,7 @@
           "anyOf": [
             {
               "type": "string",
-              "pattern": "^\\S{1,128}$"
+              "pattern": "^[^\\u0000-\\u001F\\u007F]{1,128}$"
             },
             {
               "type": "null"
@@ -1191,7 +1219,7 @@
           "type": "array",
           "items": {
             "type": "string",
-            "maxLength": 128
+            "pattern": "^[^\\u0000-\\u001F\\u007F]{1,128}$"
           },
           "maxItems": 64
         },
@@ -1199,7 +1227,7 @@
           "type": "array",
           "items": {
             "type": "string",
-            "maxLength": 128
+            "pattern": "^[^\\u0000-\\u001F\\u007F]{1,128}$"
           },
           "maxItems": 64
         },
@@ -1207,7 +1235,7 @@
           "type": "array",
           "items": {
             "type": "string",
-            "maxLength": 128
+            "pattern": "^[^\\u0000-\\u001F\\u007F]{1,128}$"
           },
           "maxItems": 64
         }
@@ -1298,7 +1326,7 @@
           "anyOf": [
             {
               "type": "string",
-              "pattern": "^\\S{1,128}$"
+              "pattern": "^[^\\u0000-\\u001F\\u007F]{1,128}$"
             },
             {
               "type": "null"
@@ -1385,7 +1413,7 @@
       "additionalProperties": false
     },
     "EntryFacts": {
-      "anyOf": [
+      "oneOf": [
         {
           "$ref": "#/$defs/EntryUser"
         },
@@ -1546,6 +1574,9 @@
         "thread": {
           "$ref": "#/$defs/ThreadRef"
         },
+        "truncation": {
+          "$ref": "#/$defs/AuditTruncation"
+        },
         "phases": {
           "type": "array",
           "items": {
@@ -1572,7 +1603,7 @@
           "items": {
             "$ref": "#/$defs/TaskFacts"
           },
-          "maxItems": 64
+          "maxItems": 512
         },
         "ledger": {
           "$ref": "#/$defs/LedgerFacts"
@@ -1580,6 +1611,7 @@
       },
       "required": [
         "thread",
+        "truncation",
         "phases",
         "metrics",
         "entries",
