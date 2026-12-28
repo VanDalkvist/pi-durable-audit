@@ -1,0 +1,90 @@
+{
+  "arcId": "arc-000001",
+  "decisionId": "decision-000002",
+  "evidence": [
+    {
+      "arcId": "arc-000001",
+      "checkId": "check-0001",
+      "criterionId": "ISC-1",
+      "loopId": "loop-000003",
+      "resultSha256": "74813a8737411bff94cfcfac5d4a77614b3d11dbdebc05cacba7d4e663f16d70",
+      "runId": "run-000001",
+      "turnId": "turn-000001"
+    },
+    {
+      "arcId": "arc-000001",
+      "checkId": "check-0002",
+      "criterionId": "ISC-2",
+      "loopId": "loop-000003",
+      "resultSha256": "74813a8737411bff94cfcfac5d4a77614b3d11dbdebc05cacba7d4e663f16d70",
+      "runId": "run-000001",
+      "turnId": "turn-000001"
+    },
+    {
+      "arcId": "arc-000001",
+      "checkId": "check-0003",
+      "criterionId": "ISC-3",
+      "loopId": "loop-000003",
+      "resultSha256": "74813a8737411bff94cfcfac5d4a77614b3d11dbdebc05cacba7d4e663f16d70",
+      "runId": "run-000001",
+      "turnId": "turn-000001"
+    },
+    {
+      "arcId": "arc-000001",
+      "checkId": "check-0004",
+      "criterionId": "ISC-4",
+      "loopId": "loop-000003",
+      "resultSha256": "74813a8737411bff94cfcfac5d4a77614b3d11dbdebc05cacba7d4e663f16d70",
+      "runId": "run-000001",
+      "turnId": "turn-000001"
+    },
+    {
+      "arcId": "arc-000001",
+      "checkId": "check-0005",
+      "criterionId": "ISC-5",
+      "loopId": "loop-000003",
+      "resultSha256": "74813a8737411bff94cfcfac5d4a77614b3d11dbdebc05cacba7d4e663f16d70",
+      "runId": "run-000001",
+      "turnId": "turn-000001"
+    },
+    {
+      "arcId": "arc-000001",
+      "checkId": "check-0006",
+      "criterionId": "ISC-6",
+      "loopId": "loop-000003",
+      "resultSha256": "74813a8737411bff94cfcfac5d4a77614b3d11dbdebc05cacba7d4e663f16d70",
+      "runId": "run-000001",
+      "turnId": "turn-000001"
+    },
+    {
+      "arcId": "arc-000001",
+      "checkId": "check-0007",
+      "criterionId": "ISC-7",
+      "loopId": "loop-000003",
+      "resultSha256": "74813a8737411bff94cfcfac5d4a77614b3d11dbdebc05cacba7d4e663f16d70",
+      "runId": "run-000001",
+      "turnId": "turn-000001"
+    },
+    {
+      "arcId": "arc-000001",
+      "checkId": "check-0008",
+      "criterionId": "ISC-8",
+      "loopId": "loop-000003",
+      "resultSha256": "74813a8737411bff94cfcfac5d4a77614b3d11dbdebc05cacba7d4e663f16d70",
+      "runId": "run-000001",
+      "turnId": "turn-000001"
+    },
+    {
+      "arcId": "arc-000001",
+      "checkId": "check-0009",
+      "criterionId": "ISC-9",
+      "loopId": "loop-000003",
+      "resultSha256": "74813a8737411bff94cfcfac5d4a77614b3d11dbdebc05cacba7d4e663f16d70",
+      "runId": "run-000001",
+      "turnId": "turn-000001"
+    }
+  ],
+  "schemaVersion": 3,
+  "summary": "Release-blocker patch 0.2.3 accepted by independent durable-review-max scope PASS (run-000001 loop-000003): arbitrary pi.system sectionKeys strings removed from reader projection/extension schema/JSON Schema and replaced by structural sectionCount (integer 0..64, existing truncation semantics); no raw key/path/canary or hash emitted; consumer path/credential filter not weakened. Candidate commit 0dc7ac791a47ab5bbb1c0ded9b4a0f4761d74d83, tar dist/pi-durable-audit-0.2.3.tgz sha256 6e98aa834423186559d1b4cf9298ec97b7dd789bddfe4561117e767c7fc42edc; automation tag v0.2.3 points to parent c9dbf9c with identical product/package files and identical tar (immutable pre-acceptance auto-tag; v0.2.2 not moved). npm test 69/69; official atif CLI strict 0 on narrow/system-section/chronology-positive/unsupported and expected 3/chronology-inversion on negatives; synthetic slash/path-like section keys counted only (sectionCount 2) with no key string in output; 70 keys => 64+partial; all 0.2.2 tasks/chronology/pure-no-fs/provenance/reader/extension/consumer controls regression-checked PASS. Minors accepted: m10 issue naming for task-field truncation, m12 chronology finding line points trajectory line, m13 README version-wording, m14 tag provenance, m15 plan published after fix commits but before assignment/review, m16 test count 69. Consumer arc-loop-audit must update to >=0.2.3 <1 and main must perform final real-A/B re-check; producer-side blocker is resolved and data/tar/fixtures delivered directly to audit-plugin-max.",
+  "verdict": "reached"
+}

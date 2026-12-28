@@ -1,0 +1,64 @@
+{
+  "arcId": "arc-000001",
+  "assignmentSha256": "1fae75049d0dfc37dea40cdea2a4f6ab49b766211f615fe7b268a919d0557967",
+  "checks": [
+    {
+      "evidence": "independent patch review run-000001 loop-000003 of 0dc7ac7; modules/reader tests",
+      "id": "check-0001",
+      "observed": "ISC-1 patch scope PASS: reader public read-only path/WAL/Scope/refusals/unsupported-vs-corrupt/no SQL-delta-fallback unchanged; pi.system projection now emits sectionCount only (0..64), never sectionKeys strings/hashes; non-plain/>64/invalid keys keep truncation flag; reader 36/36.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "independent patch review loop-000003/run-000001",
+      "id": "check-0002",
+      "observed": "ISC-2 PASS: Durable extension install/invoke/uninstall unchanged; DEFAULT_LIMITS 512; extension test.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "independent patch review loop-000003/run-000001; npm test 69/69",
+      "id": "check-0003",
+      "observed": "ISC-3 patch scope PASS: single Effect Schema extension + generated JSON Schema updated (EntrySystem sectionCount, no sectionKeys); official ATIF schemas embedded/pure no-fs; findings code/line only; fixtures narrow hashes unchanged + narrow-system-section 3a74a50a; official strict 0/3/0/chronology/0; m12 minor accepted.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "independent patch review loop-000003/run-000001",
+      "id": "check-0004",
+      "observed": "ISC-4 PASS no regressions: metrics untouched; domain completeness, provenance true/false/null, payment unknown, placeholders excluded, tasks 150/80 etc verified.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "independent patch review loop-000003/run-000001",
+      "id": "check-0005",
+      "observed": "ISC-5 PASS no regressions: phases/A-B/tasks-vs-entries truncation/PHASES_TRUNCATED verified.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "independent patch review loop-000003/run-000001; reader 36/36",
+      "id": "check-0006",
+      "observed": "ISC-6 PASS: Effect Schema/Scope/cause + negative controls plus new section key no-leak controls (slash/path-like keys counted only, 70 keys count 64+partial, empty/non-plain/absent).",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "independent patch review loop-000003/run-000001; tar sha 6e98aa83...",
+      "id": "check-0007",
+      "observed": "ISC-7 patch scope PASS: public interface unchanged; pure no-fs consumer deletion test passes on fresh tar 6e98aa83; clean consumer no Pi; official strict on all 5 fixtures + unsupported; CLI self-validation.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "independent patch review loop-000003/run-000001",
+      "id": "check-0008",
+      "observed": "ISC-8 patch scope PASS with minors (m13 README version wording, m14 v0.2.3 auto-tag at c9dbf9c parent with identical product/tar, m15 plan published after fix commits before assignment, m16 actual tests 69/69); version 0.2.3 sync, pack allowlist clean, no private data, v0.2.2 not moved.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "independent patch review loop-000003/run-000001; this arc observe; arc assess",
+      "id": "check-0009",
+      "observed": "ISC-9 process closure: reviewer patch PASS and stated ISC-9 closes after observing run-000001 facts and assessment; lead records facts via arc observe and new assessment citing run-000001; m14 tag provenance and m15 plan timing recorded honestly; consumer update and main real re-check tracked separately.",
+      "outcome": "PASS"
+    }
+  ],
+  "loopId": "loop-000003",
+  "runId": "run-000001",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}
