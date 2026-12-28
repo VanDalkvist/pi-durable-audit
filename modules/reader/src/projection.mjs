@@ -273,19 +273,21 @@ function projectToolResultFields(entry, first) {
 
 function projectSystemFields(entry, first) {
   let truncated = false;
-  if (first && first.sections !== undefined && first.sections !== null && !isPlainObject(first.sections)) {
-    truncated = true;
-  }
-  const rawKeys =
-    first && isPlainObject(first.sections) ? Object.keys(first.sections).filter((key) => typeof key === "string") : [];
-  const sectionKeys = [];
-  for (const key of rawKeys.sort()) {
-    if (sectionKeys.length >= SYSTEM_ARRAY_MAX || optionalString(key, OPTIONAL_STRING_MAX).truncated) {
+  const rawSections = first ? first.sections : undefined;
+  let rawKeyCount = 0;
+  if (rawSections !== undefined && rawSections !== null) {
+    if (!isPlainObject(rawSections)) {
       truncated = true;
-      continue;
+    } else {
+      const rawKeys = Object.keys(rawSections);
+      rawKeyCount = rawKeys.length;
+      for (const key of rawKeys) {
+        if (optionalString(key, OPTIONAL_STRING_MAX).value === null) truncated = true;
+      }
+      if (rawKeyCount > SYSTEM_ARRAY_MAX) truncated = true;
     }
-    sectionKeys.push(key);
   }
+  entry.sectionCount = Math.min(rawKeyCount, SYSTEM_ARRAY_MAX);
   const added = [];
   if (first && first.toolsAdded !== undefined && first.toolsAdded !== null && !Array.isArray(first.toolsAdded)) {
     truncated = true;
@@ -332,7 +334,6 @@ function projectSystemFields(entry, first) {
       removed.push(name.value);
     }
   }
-  entry.sectionKeys = sectionKeys;
   entry.toolsAdded = added;
   entry.toolsRemoved = removed;
   return truncated;

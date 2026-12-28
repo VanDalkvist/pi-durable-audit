@@ -36,10 +36,46 @@ test("projection enforces field caps and flags truncation without copying conten
     kind: "pi.system",
     model: [{ role: "system", content: "hidden", sections, toolsAdded: tools, toolsRemoved: tools, timestamp: 11 }],
   });
-  assert.equal(system.entry.sectionKeys.length, 64);
+  assert.equal(system.entry.sectionCount, 64);
+  assert.equal(Object.hasOwn(system.entry, "sectionKeys"), false);
+  assert.equal(JSON.stringify(system).includes("section0"), false);
   assert.equal(system.entry.toolsAdded.length, 64);
   assert.equal(system.entry.toolsRemoved.length, 64);
   assert.equal(system.truncated, true);
+
+  const pathSections = projectEntry({
+    id: 21,
+    kind: "pi.system",
+    model: [
+      {
+        role: "system",
+        sections: { "alpha/beta/path-like-key-PI_AUDIT_CANARY": "v", x: null },
+        timestamp: 1,
+      },
+    ],
+  });
+  assert.equal(pathSections.entry.sectionCount, 2);
+  assert.equal(pathSections.truncated, false);
+  assert.equal(Object.hasOwn(pathSections.entry, "sectionKeys"), false);
+  assert.equal(JSON.stringify(pathSections).includes("alpha/beta/path-like"), false);
+  assert.equal(JSON.stringify(pathSections).includes("PI_AUDIT_CANARY"), false);
+
+  const invalidKey = projectEntry({
+    id: 22,
+    kind: "pi.system",
+    model: [{ role: "system", sections: { "": "v", ok: null }, timestamp: 1 }],
+  });
+  assert.equal(invalidKey.entry.sectionCount, 2);
+  assert.equal(invalidKey.truncated, true);
+  assert.equal(JSON.stringify(invalidKey).includes("ok"), false);
+
+  const nonPlainSections = projectEntry({
+    id: 23,
+    kind: "pi.system",
+    model: [{ role: "system", sections: ["a"], timestamp: 1 }],
+  });
+  assert.equal(nonPlainSections.entry.sectionCount, 0);
+  assert.equal(nonPlainSections.truncated, true);
 
   const nested = projectEntry({
     id: 3,

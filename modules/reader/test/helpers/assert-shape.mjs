@@ -14,7 +14,7 @@ const ENTRY_BASE = ["durationMs", "id", "kind", "timestamp"];
 const ENTRY_EXTRA = {
   "pi.assistant": ["error", "stopReason", "toolCalls", "usage"],
   "pi.tool-result": ["isError", "nested", "toolCallId", "toolName"],
-  "pi.system": ["sectionKeys", "toolsAdded", "toolsRemoved"],
+  "pi.system": ["sectionCount", "toolsAdded", "toolsRemoved"],
   "pi.compaction": ["head", "reason"],
   "pi.reset": ["hadHandoff"],
   "pi.user": [],
@@ -117,7 +117,8 @@ export function assertEntryShape(entry) {
     }
   }
   if (entry.kind === "pi.system") {
-    for (const field of ["sectionKeys", "toolsAdded", "toolsRemoved"]) {
+    assert.ok(Number.isInteger(entry.sectionCount) && entry.sectionCount >= 0 && entry.sectionCount <= 64);
+    for (const field of ["toolsAdded", "toolsRemoved"]) {
       assert.ok(Array.isArray(entry[field]));
       for (const value of entry[field]) {
         assert.equal(typeof value, "string");

@@ -76,7 +76,7 @@ test("fractional usage token counts become null + partial and the encoded ATIF s
   }
 });
 
-test("whitespace inside tool names, ids, section keys and heads is accepted metadata", async () => {
+test("whitespace inside tool names, ids, section metadata and heads is accepted metadata", async () => {
   const dir = await createTempDir();
   try {
     const fixture = await buildSyntheticSnapshot(dir);
@@ -126,7 +126,11 @@ test("whitespace inside tool names, ids, section keys and heads is accepted meta
     assert.equal(toolResult.toolCallId, "call 1");
     assert.equal(toolResult.toolName, "my tool");
     const system = main.entries.find((entry) => entry.id === fixture.entryIds.system);
-    assert.ok(system.sectionKeys.includes("my section"));
+    assert.equal(system.sectionCount, 3);
+    assert.equal(Object.hasOwn(system, "sectionKeys"), false);
+    assert.equal(JSON.stringify(result).includes("my section"), false);
+    assert.equal(JSON.stringify(result).includes("alpha"), false);
+    assert.equal(JSON.stringify(result).includes("beta"), false);
     assert.ok(system.toolsAdded.includes("my tool"));
     const compaction = main.entries.find((entry) => entry.id === fixture.entryIds.compaction);
     assert.equal(compaction.head, "head with space");
@@ -179,7 +183,8 @@ test("C0 control chars, DEL and lone surrogates become null + partial", async ()
     assert.equal(toolResult.toolCallId, null);
     assert.equal(toolResult.toolName, null);
     const system = main.entries.find((entry) => entry.id === fixture.entryIds.system);
-    assert.deepEqual(system.sectionKeys, ["alpha", "beta"]);
+    assert.equal(system.sectionCount, 3);
+    assert.equal(Object.hasOwn(system, "sectionKeys"), false);
     assert.deepEqual(system.toolsAdded, ["bash", "codemode"]);
     assert.deepEqual(system.toolsRemoved, ["oldTool"]);
     const compaction = main.entries.find((entry) => entry.id === fixture.entryIds.compaction);
@@ -188,6 +193,47 @@ test("C0 control chars, DEL and lone surrogates become null + partial", async ()
       assert.equal(JSON.stringify(result).includes(raw), false);
     }
     assertAtifValid(result);
+  } finally {
+    await removeDir(dir);
+  }
+});
+
+test("system section keys are represented only as sectionCount, never as strings or paths", async () => {
+  const dir = await createTempDir();
+  try {
+    const fixture = await buildSyntheticSnapshot(dir);
+    const pathLikeKey = "alpha/beta/path-like-key-PI_AUDIT_CANARY_SECTION";
+    mutateEntryRecord(fixture.dbPath, Number(fixture.entryIds.system), (record) => {
+      record.model[0].sections = { [pathLikeKey]: "hidden value", x: null };
+    });
+    const positive = await readFixture(fixture);
+    assert.equal(positive.status, "ok");
+    assert.deepEqual(positive.issues, []);
+    const system = positive.threads[0].entries.find((entry) => entry.id === fixture.entryIds.system);
+    assert.equal(system.sectionCount, 2);
+    assert.equal(Object.hasOwn(system, "sectionKeys"), false);
+    const serialized = JSON.stringify(positive);
+    for (const forbidden of [pathLikeKey, "alpha/beta", "path-like-key", "PI_AUDIT_CANARY_SECTION", "hidden value", "\"x\""]) {
+      assert.equal(serialized.includes(forbidden), false, `leaked section metadata ${forbidden}`);
+    }
+    assertAtifValid(positive);
+
+    // More than 64 keys: capped count + truncated, still not a single key string.
+    const many = Object.fromEntries(
+      Array.from({ length: 70 }, (_, index) => [`section-key-${index}/path`, `value-${index}`]),
+    );
+    mutateEntryRecord(fixture.dbPath, Number(fixture.entryIds.system), (record) => {
+      record.model[0].sections = many;
+    });
+    const negative = await readFixture(fixture);
+    assert.equal(negative.status, "partial");
+    assert.deepEqual(negative.issues, [{ code: "ENTRY_FIELDS_TRUNCATED" }]);
+    const capped = negative.threads[0].entries.find((entry) => entry.id === fixture.entryIds.system);
+    assert.equal(capped.sectionCount, 64);
+    assert.equal(negative.threads[0].truncation.entriesFields, true);
+    assert.equal(JSON.stringify(negative).includes("section-key-"), false);
+    assert.equal(JSON.stringify(negative).includes("/path"), false);
+    assertAtifValid(negative);
   } finally {
     await removeDir(dir);
   }

@@ -86,9 +86,12 @@ test("frozen synthetic snapshot emits the strict metadata allowlist without cana
 
     const system = byId.get(fixture.entryIds.system);
     assert.equal(system.kind, "pi.system");
-    assert.deepEqual(system.sectionKeys, ["alpha", "beta"]);
+    assert.equal(system.sectionCount, 2);
+    assert.equal(Object.hasOwn(system, "sectionKeys"), false);
     assert.deepEqual(system.toolsAdded, ["bash", "codemode"]);
     assert.deepEqual(system.toolsRemoved, ["oldTool"]);
+    assert.equal(JSON.stringify(first).includes("\"alpha\""), false);
+    assert.equal(JSON.stringify(first).includes("\"beta\""), false);
     assert.equal(Object.hasOwn(system, "stopReason"), false);
 
     const user = byId.get(fixture.entryIds.user);
