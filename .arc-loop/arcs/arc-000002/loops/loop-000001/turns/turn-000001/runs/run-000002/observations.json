@@ -1,0 +1,34 @@
+{
+  "arcId": "arc-000002",
+  "assignmentSha256": "1a8eb543812388ad1b0b46c3a1a7417001f4dcfcef7b6665d154f596db8807eb",
+  "checks": [
+    {
+      "evidence": "npm test 98/98; modules/reader/src/paging.mjs; modules/integration/paging.test.mjs; independent probes /tmp/pda-probe/{range.mjs,harness-paging.mjs,cli-paging.mjs,cli-errs.mjs}; official atif validate --strict on paged CLI doc 0 findings",
+      "id": "check-0001",
+      "observed": "Paging options/ranges/continuation bounded by unchanged caps 16/500/512/32; frozen and harness paging work; lossless duplicate-free multi-page chains verified (repo test 1200 entries/1100 tasks; independent 2-thread chain, mixed page sizes, ranges across pages); source file hash unchanged with stable sourceId=inputSha256; explicit window/coverage incl. range-end/more-pages; INVALID_CONTINUATION/CONTINUATION_MISMATCH safe; CLI --paged/--continuation/--range exit codes safe. Minor residual: harness sourceId null; repo large test single-thread (P5).",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "modules/contract/extension-schema.mjs; modules/contract/encode.mjs; modules/contract/index.mjs; modules/contract/contract.test.mjs old-shape test; npm test 98/98; official atif --strict paged doc 0 findings",
+      "id": "check-0002",
+      "observed": "Producer contract verified: paging/window metadata in extension schema/encoder/decoder; Node and official atif --strict accept paged documents (0 findings); repeated page runs byte-identical and continuation canonical JSON base64url deterministic; no raw content in paging fields; old 0.2.3-shaped doc validates/decodes; version bumped 0.3.0. Consumer coordination with audit-plugin-max/0.3.2 not independently evidenced in repo (arc-loop-audit dirty 0.4.0 peer >=0.2.3).",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "modules/reader/src/paging.mjs:288-353; probe /tmp/pda-probe/merge-cross.mjs and merge-encode.mjs; modules/contract/extension-schema.mjs:218-224; docs/contract.md:153",
+      "id": "check-0003",
+      "observed": "Boundary pairs/phases/ledger-once work on clean chains, but mergePagedInputs P1: document-global ENTRY_FIELDS_TRUNCATED sets truncation.tasks=true and makes clean threads partial (non-paged thread:1 tasks observed 2, merged partial 2; clean fork thread 21 becomes partial/tasks partial), so stitched metrics do not equal the complete single-reference audit. P4: encodeAuditAtif(mergePagedInputs(pages)) for 600 entries/520 tasks fails validateAtifAuditDocument with audit-extension-invalid (line 2) because schema caps entries 500/tasks 512, contradicting mergePagedInputs JSDoc claim. P2: merge accepts missing ledger and unvalidated paging.sourceId/version.",
+      "outcome": "FAIL"
+    },
+    {
+      "evidence": "package.json files; tar -tzf dist/pi-durable-audit-0.3.0.tgz; fresh pack sha 291753c0; /tmp/pda-c30 clean install run; node static import scan of tar (missing ./nested.mjs, ./phases.mjs from modules/metrics/index.mjs)",
+      "id": "check-0004",
+      "observed": "BLOCKER B1: package.json files omits modules/metrics/nested.mjs and modules/metrics/phases.mjs; tar 0.3.0 sha 291753c0 lacks both, so installed tarball CLI crashes ERR_MODULE_NOT_FOUND missing ./nested.mjs and ./durable/metrics routes are broken; clean consumer test only imports ./schema and misses it. CLI paging interface and 98/98 tests from repo pass; docs/version 0.3.0 synced; module/review arc records pending.",
+      "outcome": "FAIL"
+    }
+  ],
+  "loopId": "loop-000001",
+  "runId": "run-000002",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}

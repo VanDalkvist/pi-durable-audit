@@ -1,0 +1,28 @@
+{
+  "arcId": "arc-000003",
+  "assignmentSha256": "84969a704e033130a590fa39303db96f55f1c98560e84fc00f34cfeb4feb514c",
+  "checks": [
+    {
+      "evidence": "modules/reader/src/projection.mjs:231-558; modules/metrics/nested.mjs:21-81; modules/reader/test/nested-projection.test.mjs; independent /tmp/pda-probe/proj.mjs; npm test 98/98",
+      "id": "check-0001",
+      "observed": "Nested projection is safe and deterministic: native nestedCalls and codemode-only details.calls parsed, both-shape dedupe by verifiable id with conflict/unverifiable -> ambiguous/complete null, cap 10000, full NestedFact counts emitted, no raw id/name/args/error/subject/path/text; explicit empty vs absent vs malformed handled; tests cover details.calls, nestedCalls, both, empty, malformed, canaries. Minor N1: shape parsing stays in projection.mjs while modules/metrics/nested.mjs only aggregates (no reader/src/nested.mjs).",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "modules/metrics/index.mjs appendNestedFacts; modules/metrics/test/nested-metrics.test.mjs; modules/metrics/test/nested.test.mjs; independent /tmp/pda-probe/nested-states.mjs; npm test 98/98",
+      "id": "check-0002",
+      "observed": "Absence!=zero verified across thread/phase/total: editor-like 4 ordinary tool results with presentCount 0 -> nested.callCount/incompleteCount/explicitEmpty not-observed null (not observed 0); no tool results -> not-applicable null/{0,0}; explicit empty [] -> observed 0 coverage 1/1; mixed present+absent -> observed value with denominator presentCount (1) and absentCount 3; partial entries -> present facts partial, absent stays not-observed; full NestedFact status counts; details.calls 162 control and native nestedCalls counts preserved; existing nested.callCount/incompleteCount ids/methods preserved, new nested.* ids additive; schema optional/additive, old docs decode; no raw leaks. Consumer coordination with audit-plugin-max not evidenced in repo.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "tar -tzf dist/pi-durable-audit-0.3.0.tgz; package.json files; /tmp/pda-c30 install; npm test 98/98; arc show arc-000003 AWAITING_RETURN runs",
+      "id": "check-0003",
+      "observed": "BLOCKER B1: shipped tar omits modules/metrics/nested.mjs and modules/metrics/phases.mjs (found by missing import scan and clean install CLI crash), so package/tar are not synchronized despite repo npm test 98/98 and synced docs/version 0.3.0; existing controls pass in repo; module run observations and consumer/main evidence pending.",
+      "outcome": "FAIL"
+    }
+  ],
+  "loopId": "loop-000001",
+  "runId": "run-000003",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}

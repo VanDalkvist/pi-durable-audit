@@ -1,0 +1,34 @@
+{
+  "arcId": "arc-000004",
+  "assignmentSha256": "63b1eb33bfe0444310c7274c4bae57cfea7b5a92e53f7eae4a10d7e004164274",
+  "checks": [
+    {
+      "evidence": "modules/reader/src/projection.mjs:668-692,848-854; modules/contract/extension-schema.mjs EntryHarnessInput/ThreadRef; modules/reader/test/author-lineage.test.mjs; modules/contract/contract.test.mjs old-shape test; npm test 98/98",
+      "id": "check-0001",
+      "observed": "pi.harness.input projects safe allowlisted authorKind (person|agent|subagent|conversation|plugin|unknown), authorMain true only conversation&&main===true, authorOutcome answered|failed|stopped|null for subagent, authorConversationId safe token; thread ownerConversationId from conversation.owner.conversationId; legacy/missing author -> unknown/false/null/null without truncation; no raw names/ids/paths/text; extension schema changes additive optional and old 0.2.3-shaped doc validates/decodes; SemVer bump 0.3.0.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "modules/metrics/phases.mjs:46-127,129-318; modules/metrics/test/phases.test.mjs; independent CLI doc methods; npm test 98/98",
+      "id": "check-0002",
+      "observed": "Metadata-mode task openers are person|agent|conversation&&authorMain&&authorConversationId in {parentId,ownerConversationId}; subagent/plugin/conversation-without-main notifications stay in range and do not open phases; person/agent follow-ups open new phases; ambiguous (unknown author, non-lineage conversation main, missing author in metadata-mode thread) yields endStatus unknown, completeness unknown, duration null, issue PHASE_OPENING_UNKNOWN, phase metrics unknown/null; method task-input-to-first-final-stop-v1; legacy threads keep input-to-first-final-stop-v1; A/B and narrow controls preserved.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "modules/metrics/test/phases.test.mjs:299-460; modules/integration/paging.test.mjs:136-142; npm test 98/98",
+      "id": "check-0003",
+      "observed": "513-entry/64-input control (49 conversation + 15 subagent) yields 2 complete final-stop task phases (phase-1 task-1..stop-1 duration 4235, phase-2 task-2..stop-2 duration 475), not 32 bogus/0 final-stop; inputPhases legacy view capped 32 with INPUT_PHASES_TRUNCATED; notifications do not consume 32-phase cap; metadata >32 true task openings -> PHASES_TRUNCATED; phase-scoped metrics consistent with thread/total, no double count; phase across paged windows reconciled via merge recompute (test phase-1 spans pages with complete boundary). Note: paging merge P1/P4 bugs are tracked under arc-000002 and do not alter phase metrics.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "tar -tzf; package.json files; /tmp/pda-c30 CLI ERR_MODULE_NOT_FOUND; npm test 98/98; arc show arc-000004 all AWAITING_RETURN",
+      "id": "check-0004",
+      "observed": "BLOCKER B1: tar 0.3.0 omits modules/metrics/nested.mjs and phases.mjs so package/tar not synchronized and installed CLI/durable broken; tests/docs/version 0.3.0 synced in repo (98/98); consumer compatibility with audit-plugin-max and main frozen-base verification not evidenced; module runs and review run pending arc observe.",
+      "outcome": "FAIL"
+    }
+  ],
+  "loopId": "loop-000001",
+  "runId": "run-000003",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}

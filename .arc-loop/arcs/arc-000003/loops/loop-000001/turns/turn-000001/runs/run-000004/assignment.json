@@ -1,0 +1,28 @@
+{
+  "arcId": "arc-000003",
+  "checks": [
+    {
+      "criterion": "Dedicated nested projection module: durable-edge-max owns modules/reader/src/projection.mjs and a separate nested-count module (e.g. modules/reader/src/nested.mjs) that safely reads model[0].details.calls and model[0].nestedCalls shapes without executing or copying arguments/results/text; it emits only metadata facts distinguishing absent (null), explicit empty, present count and completeness/unknown; both shapes present are not double counted (deterministic precedence/union documented); count cap/truncation sets partial/truncated; malformed/oversized shapes handled safely; tests cover details.calls, nestedCalls, both, empty, malformed and canary non-leak.",
+      "id": "check-0001"
+    },
+    {
+      "criterion": "Metrics/ATIF integration: existing nested.callCount and nested.incompleteCount metrics (and phase/thread/total scopes) count details.calls entries correctly (synthetic real-like control: 299 entries with sum of model[0].details.calls.length = 162 gives nested.callCount 162), preserve native nestedCalls counts, avoid double counting when both exist, keep explicit absent/empty/incomplete states, and deterministic sorting/canonical JSON; extension schema/decoder changes (if any) are minimal, coordinated with audit-plugin-max, and do not silently break 0.3.2; no raw argument/result/path/secret leaks.",
+      "id": "check-0002"
+    },
+    {
+      "criterion": "Regression and acceptance: full npm test and docs/contract/README/CHANGELOG/version/package/tar are synchronized with SemVer; all existing controls (paging, phases A/B, tasks 150/80, chronology, pure no-fs decoder, sectionCount, clean consumer) pass; independent review durable-review-max and main's frozen-base verification are recorded through Arc Loop; no npm publish/deploy, no tag moves and no edits outside assigned modules by other owners.",
+      "id": "check-0003"
+    }
+  ],
+  "instrument": {
+    "sourceSha256": "5cbc65894689240ee0a201d3a01b6f31c3ac43023bfb24be76a2f3a0b9607349"
+  },
+  "loopId": "loop-000001",
+  "planSha256": "df5cd004dce8f11a6ca2d512cda2853e1038dee7f7dc33229eea9b769792acb6",
+  "revision": "922557a5086a30d3661612f44612fc0e54aeeef3",
+  "runId": "run-000004",
+  "sample": "independent-recheck",
+  "schemaVersion": 2,
+  "target": "independent-recheck-922557a5086a30d3661612f44612fc0e54aeeef3",
+  "turnId": "turn-000001"
+}
