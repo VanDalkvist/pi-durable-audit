@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "arcs": {
+    "arc-000001": [
+      {"title":"Reuse and ATIF controls","path":"docs/research/2026-12-28/reuse.md"},
+      {"title":"0.2.2 real-data scope regression check","path":"docs/research/2026-12-28/scope-check.md"}
+    ]
+  }
+}
