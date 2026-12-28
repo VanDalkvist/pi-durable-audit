@@ -1,0 +1,38 @@
+# Before / after: extraction from `arc-loop-audit` baseline `ab5b2af`
+
+Owner instruction: standalone public `pi-durable-audit` owns all Pi/Pi Durable reading and session analytics; `arc-loop-audit` consumes and compares only. Baseline `arc-loop-audit` `ab5b2af` (v0.2.0) is the before state. This repository did not modify `arc-loop-audit`; its owner removes the displaced modules there.
+
+## What disappeared / was not ported
+
+| Before (`arc-loop-audit` @ `ab5b2af`) | After (`pi-durable-audit` 0.2.0) | Improvement / loss |
+|---|---|---|
+| `modules/pi-reader/src/sqlite-gate.mjs` — hand-written SQL gate querying `sqlite_master`, `chord_store_schema`, `chord_tables`, table columns, `$v`/`record$v`, `PRAGMA quick_check` | **Deleted, not ported.** Compatibility is classified only from public Pi Durable 1.12.0 open/read errors: `openStore`/`StoreStorage.open` read-only schema/table-version failures (SQLite `ERR_SQLITE_ERROR` errcode 8 `SQLITE_READONLY`, or table-version newer error) → explicit `status: "unsupported"` with safe issue code; corrupt/not-a-database (errcode 11/26) → safe `PiDurableReaderError` with original `cause`. | No SQL/schema introspection. **Loss:** public 1.12.0 read path ignores per-row `$v`/`record$v` (and `staging` table state); those mismatches are now read instead of rejected. `PRAGMA quick_check` is not run. `storeSchemaVersion` cannot be known publicly → always `"unknown"`, not guessed `4`. |
+| `modules/pi-reader/src/read-metadata-sql.mjs` — hand-written SQL reader + Chord revision replay fallback | **Deleted, not ported.** Single read path through public Durable/Chord APIs; no `mode` option (`auto`/`metadata-sql`/`durable-readonly`) and no fallback. | Removes the second reader/SQL fallback and its version gate; only the public read-only composition remains. |
+| `modules/pi-reader/src/chord-delta.mjs` — hand-written Chord delta decoder | **Deleted, not ported.** Chord's public store/document API loads documents (including `UsageDoc` ledger) through public APIs. | No duplicated delta format decoder. |
+| `modules/pi-reader/src/read-durable.mjs`, `index.mjs`, `offline.mjs`, `options.mjs`, `source.mjs`, `snapshot.mjs`, `projection.mjs`, `constants.mjs`, `errors.mjs` | Rebuilt as `modules/reader/` (`readFrozenSnapshot`, `readHarnessSnapshot`, `PiDurableReaderError`) using public APIs, Effect Schema for options and Effect Scope `acquireRelease` for temp dir/DB/store/storage/harness lifetime; WAL-safe copy preserved. | Single reader serves frozen Pi Roam worker snapshots and live/read-only pure Durable `Harness`. Cleanup runs on success/failure/death; original causes preserved. Source is never opened by SQLite; server stores/directories refused. |
+| `modules/projection/index.mjs` — 1,225-line hand-written validator + analytics/cells engine | **Moved and rebuilt** as `modules/metrics/` (`computeMetrics(input)`) for all analytics/phases and `modules/contract/` for public ATIF schema/decoder. No hand-written field validator; validation is Effect Schema (single source) + official ATIF JSON Schema 2020-12 + document rules. | One producer analytics engine; ATIF v2.0 trajectories public transfer; phases, wall/active/wait time metrics, tasks/abort/flags, ledger separate, explicit state/basis/coverage/address/method and unknown≠0. Consumer no longer computes. |
+| `arc-loop-audit.snapshot` / `arc-loop-audit.projection` JSON API | **Not published as the new contract.** Public transfer is an ATIF v2.0 `trajectories` NDJSON document with native ATIF steps/actions/metrics and the audit extension namespace `https://github.com/VanDalkvist/pi-durable-audit/schema/audit/v1`. `pi-durable-audit/schema` exposes one decoder/validator + generated extension JSON Schema. | Owner-selected standard; `arc-loop-audit` report/sensor consumes the decoded facts; no second field description. Old names are historical only. |
+
+## What replaced it
+
+- **Reader (`modules/reader`)**: explicit frozen snapshot edge (`readFrozenSnapshot`) and public harness reader (`readHarnessSnapshot`), public Pi Durable 1.12.0 APIs only, Effect Scope cleanup, strict metadata allowlist, bounded threads/entries/tasks, truncation/unknown issues, WAL-safe copy, no SQL gate/delta/fallback.
+- **Analytics (`modules/metrics`)**: pure deterministic `computeMetrics(input)` — counts, exact tool pairs/unmatched/orphans, nested, usage placeholders, tokens (reasoning subset, cache separate, formula mismatch), cost provenance/payment unknown, tasks/abort/flags, ledger separate, time wall/active/wait, phase boundaries `input-to-first-final-stop-v1` (task vs follow-up), thread/phase/total scopes.
+- **Public contract (`modules/contract`)**: official ATIF v2.0 JSON Schema 2020-12 vendored unchanged (Apache-2.0, pinned commit `8fae085020bd737a3fc712cfbcae032cb8433c49`), Ajv2020 record validation + document/semantic rules; Effect Schema extension single source + generated `atif-extension.schema.json`; `validateAtifAuditDocument`, `decodeAtifAuditDocument`, `canonicalJson`; no Pi imports in this path.
+- **Plugin (`modules/extension`)**: real Pi Durable extension via public `defineExtension`/`defineTool` (`session_audit`), install/uninstall through `createRegistry()`, pure-Durable invocation proven with `@earendil-works/pi-ai/providers/faux`; direct `auditDurableConversation`.
+- **CLI (`modules/cli`)**: `audit`, `validate`, `schema`, offline help/version, JSON/NDJSON stdout, safe stderr codes and exit codes (0 produced, 1 failure, 2 usage).
+
+## Explicit losses / ATIF conflicts (surfaced to main, not silently substituted)
+
+1. **ATIF has no native phase/task/ledger/coverage/basis/address/method** → carried in the single extension namespace; ATIF core `FinalMetrics` remain whole-trajectory and do not carry phase arithmetic.
+2. **`Trajectory.agent.name` is required** by ATIF but the metadata-only allowlist has no agent/model identity → factual placeholder `"unknown"`; no identity is invented.
+3. **ATIF inclusive token accounting vs Pi disjoint usage** → normalized formula (`input + cacheRead + cacheWrite`, output includes reasoning); if components are unknown, ATIF token fields are omitted instead of guessed; raw Pi usage numbers and `totalFromProvider` remain in extension entries; `cacheWrite1h` is not represented in ATIF metrics.
+4. **ATIF `FinalMetrics.total_cost_usd` is all-or-nothing** → omitted when any counted LLM-calling step lacks cost (e.g. error placeholder); detailed partial cost/provenance remains in extension metric facts; payment is always `unknown`.
+5. **No official Node ATIF validator/SDK**; official schemas are record-level only → Ajv2020 + explicit document rules + Effect decoder; verified against official Python `atif` 2.0.0 CLI strict on positive/negative/unsupported synthetic fixtures.
+6. **Metadata-only is not schema-enforced by ATIF** (ATIF permits content/arguments/output) → producer allowlist + canary tests; omitted fields are `modified_fields` redactions; no raw content enters ATIF fields or extensions.
+7. **Old row-version gate lost** (public Durable 1.12.0 ignores `$v`/`record$v` on read); `storeSchemaVersion` unknown; `quick_check` dropped. No SQL gate/fallback was ported.
+
+## Evidence
+
+- `modules/contract/fixtures/narrow.atif.jsonl` / `narrow-negative.atif.jsonl` and `modules/contract/fixtures/README.md` (official CLI strict results + decoder findings).
+- `modules/reader/test/*.test.mjs`, `modules/metrics/test/*.test.mjs`, `modules/contract/contract.test.mjs`, `modules/cli/cli.test.mjs`, `modules/extension/extension.test.mjs`, `modules/integration/consumer.test.mjs`.
+- `docs/research/2026-12-28/reuse.md` (reuse probes and comparison; owned by durable-reuse-max, not packed).

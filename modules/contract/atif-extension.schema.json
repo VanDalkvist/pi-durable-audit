@@ -1,0 +1,1640 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/VanDalkvist/pi-durable-audit/schema/audit/v1/atif-extension.schema.json",
+  "title": "pi-durable-audit ATIF v2.0 metadata-only audit extension (namespace https://github.com/VanDalkvist/pi-durable-audit/schema/audit/v1)",
+  "description": "Generated from the Effect Schema in modules/contract/extension-schema.mjs. One of document/thread/step extension payload shapes keyed by ATIF extensions namespace.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/DocumentExtension"
+    },
+    {
+      "$ref": "#/$defs/ThreadExtension"
+    },
+    {
+      "$ref": "#/$defs/StepExtension"
+    }
+  ],
+  "$defs": {
+    "AuditIssue": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]{1,63}$"
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "additionalProperties": false
+    },
+    "AuditSource": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "pi-roam-worker-snapshot",
+            "pi-durable-session",
+            "synthetic-fixture"
+          ]
+        },
+        "inputFormatVersion": {
+          "type": "string",
+          "enum": [
+            "pi-roam-1.12.0",
+            "pi-durable-1.12.0",
+            "unknown"
+          ]
+        },
+        "storeSchemaVersion": {
+          "type": "string",
+          "enum": [
+            "unknown"
+          ]
+        },
+        "completeness": {
+          "type": "string",
+          "enum": [
+            "complete",
+            "partial",
+            "unknown"
+          ]
+        },
+        "inputSha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "inputFormatVersion",
+        "storeSchemaVersion",
+        "completeness",
+        "inputSha256"
+      ],
+      "additionalProperties": false
+    },
+    "AuditBounds": {
+      "type": "object",
+      "properties": {
+        "maxThreads": {
+          "type": "number",
+          "multipleOf": 1,
+          "minimum": 1,
+          "maximum": 16
+        },
+        "maxEntriesPerThread": {
+          "type": "number",
+          "multipleOf": 1,
+          "minimum": 1,
+          "maximum": 500
+        },
+        "maxTasksPerThread": {
+          "type": "number",
+          "multipleOf": 1,
+          "minimum": 1,
+          "maximum": 64
+        },
+        "maxPhasesPerThread": {
+          "type": "number",
+          "multipleOf": 1,
+          "minimum": 1,
+          "maximum": 32
+        }
+      },
+      "required": [
+        "maxThreads",
+        "maxEntriesPerThread",
+        "maxTasksPerThread",
+        "maxPhasesPerThread"
+      ],
+      "additionalProperties": false
+    },
+    "MetricScope": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "thread"
+              ]
+            },
+            "threadId": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+              "maxLength": 64
+            }
+          },
+          "required": [
+            "type",
+            "threadId"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "phase"
+              ]
+            },
+            "threadId": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+              "maxLength": 64
+            },
+            "phaseId": {
+              "type": "string",
+              "pattern": "^phase-[1-9][0-9]*$"
+            }
+          },
+          "required": [
+            "type",
+            "threadId",
+            "phaseId"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "total"
+              ]
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "MetricValue": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "string",
+          "maxLength": 256
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "maxItems": 64
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "additionalProperties": {
+            "type": "number"
+          }
+        }
+      ]
+    },
+    "MetricCoverage": {
+      "type": "object",
+      "properties": {
+        "observed": {
+          "anyOf": [
+            {
+              "type": "number",
+              "multipleOf": 1,
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "total": {
+          "anyOf": [
+            {
+              "type": "number",
+              "multipleOf": 1,
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "observed",
+        "total"
+      ],
+      "additionalProperties": false
+    },
+    "MetricAddress": {
+      "type": "object",
+      "properties": {
+        "sourceKind": {
+          "type": "string",
+          "enum": [
+            "audit-document"
+          ]
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^\\S{1,128}$"
+        },
+        "threadId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "phaseId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^phase-[1-9][0-9]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "entryId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\S{1,64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "field": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.+\\-\\[\\]]{0,127}$"
+        }
+      },
+      "required": [
+        "sourceKind",
+        "sourceId",
+        "threadId",
+        "phaseId",
+        "entryId",
+        "field"
+      ],
+      "additionalProperties": false
+    },
+    "MetricFact": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^\\S{1,200}$"
+        },
+        "scope": {
+          "$ref": "#/$defs/MetricScope"
+        },
+        "metric": {
+          "type": "string",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9.]{0,63}$"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "observed",
+            "partial",
+            "not-observed",
+            "unavailable",
+            "unknown",
+            "not-applicable",
+            "unsupported"
+          ]
+        },
+        "basis": {
+          "type": "string",
+          "enum": [
+            "exact",
+            "derived",
+            "heuristic",
+            "judgment"
+          ]
+        },
+        "value": {
+          "$ref": "#/$defs/MetricValue"
+        },
+        "coverage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MetricCoverage"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "address": {
+          "$ref": "#/$defs/MetricAddress"
+        },
+        "method": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+        }
+      },
+      "required": [
+        "id",
+        "scope",
+        "metric",
+        "state",
+        "basis",
+        "value",
+        "coverage",
+        "address",
+        "method"
+      ],
+      "additionalProperties": false
+    },
+    "AuditDocumentExtension": {
+      "type": "object",
+      "properties": {
+        "formatVersion": {
+          "type": "number",
+          "enum": [
+            1
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "partial",
+            "unsupported"
+          ]
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AuditIssue"
+          },
+          "maxItems": 64
+        },
+        "source": {
+          "$ref": "#/$defs/AuditSource"
+        },
+        "bounds": {
+          "$ref": "#/$defs/AuditBounds"
+        },
+        "metrics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MetricFact"
+          },
+          "maxItems": 4096
+        }
+      },
+      "required": [
+        "formatVersion",
+        "status",
+        "issues",
+        "source",
+        "bounds",
+        "metrics"
+      ],
+      "additionalProperties": false
+    },
+    "ThreadRef": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+          "maxLength": 64
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "main",
+            "reviewer",
+            "worker",
+            "unknown"
+          ]
+        },
+        "parentId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "present": {
+          "type": "boolean"
+        },
+        "completeness": {
+          "type": "string",
+          "enum": [
+            "complete",
+            "partial",
+            "unknown"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "role",
+        "parentId",
+        "present",
+        "completeness"
+      ],
+      "additionalProperties": false
+    },
+    "PhaseFacts": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^phase-[1-9][0-9]*$"
+        },
+        "sequence": {
+          "type": "number",
+          "multipleOf": 1,
+          "minimum": 1
+        },
+        "inputEntryId": {
+          "type": "string",
+          "pattern": "^\\S{1,64}$"
+        },
+        "startEntryId": {
+          "type": "string",
+          "pattern": "^\\S{1,64}$"
+        },
+        "endEntryId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\S{1,64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "endStatus": {
+          "type": "string",
+          "enum": [
+            "final-stop",
+            "unterminated",
+            "no-final-stop-before-next-input",
+            "unknown"
+          ]
+        },
+        "startTimestamp": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "endTimestamp": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "durationMs": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "completeness": {
+          "type": "string",
+          "enum": [
+            "complete",
+            "partial",
+            "unknown"
+          ]
+        },
+        "method": {
+          "type": "string",
+          "enum": [
+            "input-to-first-final-stop-v1"
+          ]
+        },
+        "basis": {
+          "type": "string",
+          "enum": [
+            "derived"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "sequence",
+        "inputEntryId",
+        "startEntryId",
+        "endEntryId",
+        "endStatus",
+        "startTimestamp",
+        "endTimestamp",
+        "durationMs",
+        "completeness",
+        "method",
+        "basis"
+      ],
+      "additionalProperties": false
+    },
+    "EntryUser": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^\\S{1,64}$"
+        },
+        "timestamp": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "durationMs": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stopReason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "pending",
+                "stop",
+                "length",
+                "toolUse",
+                "error",
+                "aborted",
+                "deferred",
+                "unknown"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "pi.user"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "timestamp",
+        "durationMs",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "EntryHarnessInput": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^\\S{1,64}$"
+        },
+        "timestamp": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "durationMs": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stopReason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "pending",
+                "stop",
+                "length",
+                "toolUse",
+                "error",
+                "aborted",
+                "deferred",
+                "unknown"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "pi.harness.input"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "timestamp",
+        "durationMs",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "EntryUnknown": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^\\S{1,64}$"
+        },
+        "timestamp": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "durationMs": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stopReason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "pending",
+                "stop",
+                "length",
+                "toolUse",
+                "error",
+                "aborted",
+                "deferred",
+                "unknown"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "unknown"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "timestamp",
+        "durationMs",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "UsageFacts": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "output": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cacheRead": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cacheWrite": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reasoning": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "totalTokens": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "costTotal": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "totalFromProvider": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "input",
+        "output",
+        "cacheRead",
+        "cacheWrite",
+        "reasoning",
+        "totalTokens",
+        "costTotal",
+        "totalFromProvider"
+      ],
+      "additionalProperties": false
+    },
+    "ToolCallFact": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^\\S{1,128}$"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^\\S{1,128}$"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "EntryAssistant": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^\\S{1,64}$"
+        },
+        "timestamp": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "durationMs": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stopReason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "pending",
+                "stop",
+                "length",
+                "toolUse",
+                "error",
+                "aborted",
+                "deferred",
+                "unknown"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "pi.assistant"
+          ]
+        },
+        "usage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UsageFacts"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "toolCalls": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ToolCallFact"
+          },
+          "maxItems": 32
+        },
+        "error": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "timestamp",
+        "durationMs",
+        "kind",
+        "usage",
+        "toolCalls",
+        "error"
+      ],
+      "additionalProperties": false
+    },
+    "NestedFact": {
+      "type": "object",
+      "properties": {
+        "present": {
+          "type": "boolean"
+        },
+        "complete": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "count": {
+          "type": "number",
+          "multipleOf": 1,
+          "minimum": 0,
+          "maximum": 10000
+        }
+      },
+      "required": [
+        "present",
+        "complete",
+        "count"
+      ],
+      "additionalProperties": false
+    },
+    "EntryToolResult": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^\\S{1,64}$"
+        },
+        "timestamp": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "durationMs": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stopReason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "pending",
+                "stop",
+                "length",
+                "toolUse",
+                "error",
+                "aborted",
+                "deferred",
+                "unknown"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "pi.tool-result"
+          ]
+        },
+        "toolCallId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\S{1,128}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "toolName": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\S{1,128}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "isError": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "nested": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NestedFact"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "timestamp",
+        "durationMs",
+        "kind",
+        "toolCallId",
+        "toolName",
+        "isError",
+        "nested"
+      ],
+      "additionalProperties": false
+    },
+    "EntrySystem": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^\\S{1,64}$"
+        },
+        "timestamp": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "durationMs": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stopReason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "pending",
+                "stop",
+                "length",
+                "toolUse",
+                "error",
+                "aborted",
+                "deferred",
+                "unknown"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "pi.system"
+          ]
+        },
+        "sectionKeys": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "maxItems": 64
+        },
+        "toolsAdded": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "maxItems": 64
+        },
+        "toolsRemoved": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "maxItems": 64
+        }
+      },
+      "required": [
+        "id",
+        "timestamp",
+        "durationMs",
+        "kind",
+        "sectionKeys",
+        "toolsAdded",
+        "toolsRemoved"
+      ],
+      "additionalProperties": false
+    },
+    "EntryCompaction": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^\\S{1,64}$"
+        },
+        "timestamp": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "durationMs": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stopReason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "pending",
+                "stop",
+                "length",
+                "toolUse",
+                "error",
+                "aborted",
+                "deferred",
+                "unknown"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "pi.compaction"
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "manual",
+                "threshold",
+                "overflow",
+                "unknown"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "head": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\S{1,128}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "timestamp",
+        "durationMs",
+        "kind",
+        "reason",
+        "head"
+      ],
+      "additionalProperties": false
+    },
+    "EntryReset": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^\\S{1,64}$"
+        },
+        "timestamp": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "durationMs": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stopReason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "pending",
+                "stop",
+                "length",
+                "toolUse",
+                "error",
+                "aborted",
+                "deferred",
+                "unknown"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "pi.reset"
+          ]
+        },
+        "hadHandoff": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "timestamp",
+        "durationMs",
+        "kind",
+        "hadHandoff"
+      ],
+      "additionalProperties": false
+    },
+    "EntryFacts": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EntryUser"
+        },
+        {
+          "$ref": "#/$defs/EntryHarnessInput"
+        },
+        {
+          "$ref": "#/$defs/EntryUnknown"
+        },
+        {
+          "$ref": "#/$defs/EntryAssistant"
+        },
+        {
+          "$ref": "#/$defs/EntryToolResult"
+        },
+        {
+          "$ref": "#/$defs/EntrySystem"
+        },
+        {
+          "$ref": "#/$defs/EntryCompaction"
+        },
+        {
+          "$ref": "#/$defs/EntryReset"
+        }
+      ]
+    },
+    "TaskFacts": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^\\S{1,64}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "running",
+            "waiting",
+            "sleeping",
+            "completing",
+            "terminal",
+            "completed",
+            "failed",
+            "aborted",
+            "cancelled",
+            "unknown"
+          ]
+        },
+        "startedAt": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "endedAt": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "abortRequested": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "background": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "status",
+        "startedAt",
+        "endedAt",
+        "abortRequested",
+        "background"
+      ],
+      "additionalProperties": false
+    },
+    "LedgerFacts": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "present": {
+              "type": "boolean",
+              "enum": [
+                true
+              ]
+            },
+            "timeKnown": {
+              "type": "boolean",
+              "enum": [
+                false
+              ]
+            },
+            "comparableToEntries": {
+              "type": "boolean",
+              "enum": [
+                false
+              ]
+            },
+            "modelUsages": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/UsageFacts"
+              },
+              "maxItems": 64
+            },
+            "toolUsages": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/UsageFacts"
+              },
+              "maxItems": 64
+            }
+          },
+          "required": [
+            "present",
+            "timeKnown",
+            "comparableToEntries",
+            "modelUsages",
+            "toolUsages"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "AuditThreadExtension": {
+      "type": "object",
+      "properties": {
+        "thread": {
+          "$ref": "#/$defs/ThreadRef"
+        },
+        "phases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PhaseFacts"
+          },
+          "maxItems": 32
+        },
+        "metrics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MetricFact"
+          },
+          "maxItems": 4096
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EntryFacts"
+          },
+          "maxItems": 500
+        },
+        "tasks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TaskFacts"
+          },
+          "maxItems": 64
+        },
+        "ledger": {
+          "$ref": "#/$defs/LedgerFacts"
+        }
+      },
+      "required": [
+        "thread",
+        "phases",
+        "metrics",
+        "entries",
+        "tasks",
+        "ledger"
+      ],
+      "additionalProperties": false
+    },
+    "AuditStepExtension": {
+      "type": "object",
+      "properties": {
+        "entryId": {
+          "type": "string",
+          "pattern": "^\\S{1,64}$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "pi.user",
+            "pi.assistant",
+            "pi.tool-result",
+            "pi.system",
+            "pi.compaction",
+            "pi.reset",
+            "pi.harness.input",
+            "unknown"
+          ]
+        },
+        "phaseId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^phase-[1-9][0-9]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "entryId",
+        "kind",
+        "phaseId"
+      ],
+      "additionalProperties": false
+    },
+    "DocumentExtension": {
+      "$ref": "#/$defs/AuditDocumentExtension"
+    },
+    "ThreadExtension": {
+      "$ref": "#/$defs/AuditThreadExtension"
+    },
+    "StepExtension": {
+      "$ref": "#/$defs/AuditStepExtension"
+    }
+  }
+}

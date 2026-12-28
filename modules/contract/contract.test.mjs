@@ -1,0 +1,114 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import {
+  ATIF_AUDIT_EXTENSION_NAMESPACE,
+  ATIF_AUDIT_EXTENSION_SCHEMA_ID,
+  ATIF_SCHEMA_VERSION,
+  canonicalJson,
+  decodeAtifAuditDocument,
+  validateAtifAuditDocument,
+} from "./index.mjs";
+import { portableExtensionSchemaDocument } from "./extension-schema.mjs";
+import { encodeAuditAtif } from "./encode.mjs";
+import { computeMetrics } from "../metrics/index.mjs";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const read = (name) => readFileSync(join(HERE, "fixtures", name), "utf8");
+const JSON_FIXTURE = JSON.parse(read("narrow-input.json"));
+const POSITIVE = read("narrow.atif.jsonl");
+const NEGATIVE = read("narrow-negative.atif.jsonl");
+
+test("committed extension JSON Schema equals the Effect Schema generated document", () => {
+  const committed = JSON.parse(readFileSync(join(HERE, "atif-extension.schema.json"), "utf8"));
+  assert.deepEqual(committed, portableExtensionSchemaDocument());
+  assert.equal(committed.$schema, "https://json-schema.org/draft/2020-12/schema");
+  assert.equal(committed.$id, ATIF_AUDIT_EXTENSION_SCHEMA_ID);
+  assert.equal(ATIF_SCHEMA_VERSION, "ATIF-v2.0");
+  assert.equal(ATIF_AUDIT_EXTENSION_NAMESPACE, "https://github.com/VanDalkvist/pi-durable-audit/schema/audit/v1");
+});
+
+test("positive narrow ATIF document validates, decodes ready facts and is deterministic", () => {
+  const checked = validateAtifAuditDocument(POSITIVE);
+  assert.deepEqual(checked, { ok: true });
+  const decoded = decodeAtifAuditDocument(POSITIVE);
+  assert.equal(decoded.ok, true);
+  const { atif, audit } = decoded.document;
+  assert.equal(atif.schemaVersion, "ATIF-v2.0");
+  assert.equal(atif.documentType, "trajectories");
+  assert.equal(atif.trajectories.length, 1);
+  assert.equal(atif.trajectories[0].trajectoryId, "1");
+  assert.equal(atif.trajectories[0].trajectory.agent.name, "unknown");
+  assert.equal(atif.trajectories[0].steps.length, 4);
+  assert.equal(atif.trajectories[0].trajectory.final_metrics.total_input_tokens, 17);
+  assert.equal(atif.trajectories[0].trajectory.final_metrics.total_cost_usd, 0.012);
+  assert.equal(atif.trajectories[0].trajectory.final_metrics.cost_source, undefined);
+  assert.deepEqual(audit.issues, []);
+  assert.equal(audit.status, "ok");
+  assert.equal(audit.source.storeSchemaVersion, "unknown");
+  assert.equal(audit.threads.length, 1);
+  const thread = audit.threads[0];
+  assert.equal(thread.id, "1");
+  assert.deepEqual(thread.phases.map((p) => [p.id, p.startTimestamp, p.endTimestamp, p.durationMs, p.endStatus]), [
+    ["phase-1", 1000, 1200, 200, "final-stop"],
+    ["phase-2", 2000, 2150, 150, "final-stop"],
+  ]);
+  const find = (list, id) => list.find((cell) => cell.id === id);
+  assert.equal(find(thread.metrics, "phase:1:phase-1:time.wallMs").value, 200);
+  assert.equal(find(thread.metrics, "phase:1:phase-1:time.activeMs").value, 100);
+  assert.equal(find(thread.metrics, "phase:1:phase-2:time.wallMs").value, 150);
+  assert.equal(find(thread.metrics, "thread:1:time.wallMs").value, 1150);
+  assert.equal(find(thread.metrics, "thread:1:tokens.totalTokens").value, 24);
+  assert.equal(find(thread.metrics, "thread:1:cost.payment").state, "unknown");
+  assert.equal(find(thread.metrics, "thread:1:cost.payment").value, null);
+  assert.equal(find(audit.metrics, "total:tokens.totalTokens").value, 24);
+  // Reencoding the same input is byte-identical.
+  const facts = computeMetrics(JSON_FIXTURE);
+  assert.equal(encodeAuditAtif(JSON_FIXTURE, facts), POSITIVE);
+  // Decoder accepts already parsed records too.
+  const records = POSITIVE.trim().split("\n").map((line) => JSON.parse(line));
+  assert.equal(decodeAtifAuditDocument(records).ok, true);
+});
+
+test("negative fixture is rejected with safe findings and no canary echo", () => {
+  const validated = validateAtifAuditDocument(NEGATIVE);
+  assert.equal(validated.ok, false);
+  assert.deepEqual(validated.findings, [
+    { code: "schema-violation", line: 1 },
+    { code: "non-inclusive-tokens", line: 4 },
+    { code: "non-contiguous-step-id", line: 6 },
+  ]);
+  const decoded = decodeAtifAuditDocument(NEGATIVE);
+  assert.equal(decoded.ok, false);
+  assert.equal(JSON.stringify(decoded).includes("CANARY"), false);
+});
+
+test("unsupported snapshot yields a valid ATIF envelope with explicit unsupported status", () => {
+  const input = {
+    formatVersion: 1,
+    source: { kind: "pi-roam-worker-snapshot", inputFormatVersion: "unknown", storeSchemaVersion: "unknown", completeness: "unknown", inputSha256: null },
+    status: "unsupported",
+    issues: [{ code: "UNSUPPORTED_STORE_SCHEMA" }],
+    bounds: { maxThreads: 4, maxEntriesPerThread: 100, maxTasksPerThread: 10 },
+    threads: [],
+  };
+  const ndjson = encodeAuditAtif(input, computeMetrics(input));
+  assert.equal(ndjson.trim().split("\n").length, 1);
+  assert.deepEqual(validateAtifAuditDocument(ndjson), { ok: true });
+  const decoded = decodeAtifAuditDocument(ndjson);
+  assert.equal(decoded.ok, true);
+  assert.equal(decoded.document.audit.status, "unsupported");
+  assert.deepEqual(decoded.document.audit.threads, []);
+  assert.deepEqual(decoded.document.audit.metrics, []);
+});
+
+test("malformed input returns safe findings, canonicalJson is key-order independent and strict", () => {
+  assert.deepEqual(validateAtifAuditDocument("{not json").findings, [{ code: "invalid-json", line: 1 }]);
+  assert.deepEqual(validateAtifAuditDocument("").findings, [{ code: "invalid-document-framing", line: 1 }]);
+  assert.deepEqual(decodeAtifAuditDocument(42), { ok: false, findings: [{ code: "invalid-json" }] });
+  assert.equal(canonicalJson({ b: 1, a: [{ d: 2, c: 3 }] }), canonicalJson({ a: [{ c: 3, d: 2 }], b: 1 }));
+  assert.throws(() => canonicalJson({ a: Number.NaN }), /non-finite/);
+  assert.throws(() => canonicalJson({ a: "\ud800" }), /lone surrogate/);
+});

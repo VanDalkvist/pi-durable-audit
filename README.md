@@ -1,5 +1,139 @@
 # Pi Durable Audit
 
-Development: scope only. An independent offline audit plugin for explicitly selected [Pi Durable](https://github.com/earendil-works/pi) session data. The goal is reproducible metadata-only measurements without requiring a Roam UI, an LLM or Arc Loop at runtime. No automatic discovery, live capture or external telemetry.
+Standalone public **Pi Durable** session-audit plugin and explicit offline edge. It reads explicitly selected frozen sessions or an already-open public Pi Durable 1.12.0 `Harness` without Pi Roam or Arc Loop at runtime, and produces a deterministic **metadata-only ATIF v2.0 `trajectories` NDJSON** document with ready metrics, provenance, coverage and intra-thread phase boundaries (task vs follow-up).
 
-[Arc Loop Audit](https://github.com/VanDalkvist/arc-loop-audit) is the first intended consumer, not a dependency. It owns arc evidence and harness analysis. This project owns session measurements, provenance, coverage and scope. No installable release yet.
+Status: **0.2.0 pre-release**, not published to npm. Only synthetic inputs and public sources live in Git, tests and the package. No live-store discovery, network, LLM, telemetry or database access from project tools. Real session databases must never be opened or published by this project.
+
+## Public surface
+
+| Import | Path | Runtime dependencies | Purpose |
+|---|---|---|---|
+| `pi-durable-audit/schema` | `modules/contract/index.mjs` | `effect`, `ajv` only | Public ATIF v2.0 decoder/validator, extension namespace, canonical JSON. **No Pi imports.** |
+| `pi-durable-audit/atif.schema.json` | `modules/contract/atif-extension.schema.json` | - | Generated JSON Schema 2020-12 of the Effect Schema audit extension. |
+| `pi-durable-audit/durable` | `modules/extension/index.mjs` | optional peer `@earendil-works/pi-durable` (1.12.0) | Real Durable extension (`session_audit` tool) and `auditDurableConversation`. |
+| `pi-durable-audit/reader` | `modules/reader/index.mjs` | optional peers `@earendil-works/chord`, `pi-ai`, `pi-durable` (1.12.0) | Explicit offline frozen-snapshot reader and public-Harness reader. |
+| CLI `pi-durable-audit` | `modules/cli/bin.mjs` | same as reader | `audit`, `validate`, `schema`, `--help`, `--version`. |
+
+Pi packages are **optional peerDependencies**; a clean consumer can install the tarball and use `pi-durable-audit/schema` without installing any `@earendil-works/*` package. The single `effect` version used in development is `4.2.1` (declared `4.*` per workspace dependency policy); `ajv` is `8.*`.
+
+## Public decoder (single schema/decoder source)
+
+```js
+import {
+  ATIF_SCHEMA_VERSION,              // "ATIF-v2.0"
+  ATIF_AUDIT_EXTENSION_NAMESPACE,   // "https://github.com/VanDalkvist/pi-durable-audit/schema/audit/v1"
+  decodeAtifAuditDocument,
+  validateAtifAuditDocument,
+  canonicalJson,
+} from "pi-durable-audit/schema";
+
+const result = decodeAtifAuditDocument(ndjsonStringOrParsedRecords);
+if (!result.ok) {
+  console.error(result.findings); // [{ code, line? }] — never raw values/paths/secrets
+} else {
+  const { atif, audit } = result.document;
+  // atif: { schemaVersion, documentType, trajectories: [{ trajectoryId, trajectory, steps }] }
+  // audit: { formatVersion, status, issues, source, bounds, metrics, threads }
+}
+```
+
+`validateAtifAuditDocument(input)` returns `{ ok: true }` or `{ ok: false, findings }`. Input is a NDJSON string or an array of parsed record objects. Validation combines:
+
+- the **official ATIF v2.0 JSON Schema 2020-12** (`modules/contract/atif-schema/`, vendored unchanged from `harbor-framework/atif` commit `8fae085020bd737a3fc712cfbcae032cb8433c49`, Apache-2.0, see `LICENSE` there) compiled with Ajv2020;
+- document/semantic rules absent from the per-line schema: line-1 `meta` with `schema_version: "ATIF-v2.0"` and `document_type: "trajectories"`, no later `meta`, allowed record types, unique `trajectory_id`, trajectory before its steps, contiguous ascending `step_id`, delta parent locality, duplicate action ids, lineage cycles, step-count agreement, inclusive token accounting, all-or-nothing `FinalMetrics` cost rollups and cost-source agreement, and extension conformity/matching;
+- the **Effect Schema** audit extension single source (`modules/contract/extension-schema.mjs`), whose generated JSON Schema 2020-12 is committed as `modules/contract/atif-extension.schema.json` and verified against the generator by tests.
+
+## Transfer document: ATIF v2.0 trajectories (metadata-only)
+
+The public transfer format is the owner-selected **ATIF v2.0** `trajectories` NDJSON document (`line 1 meta`, then `trajectory` + `step` records; deterministic, no `create_time`, no `session` record). Native ATIF fields are populated where metadata allows:
+
+- Steps: `source` `user` (`pi.user`, `pi.harness.input`), `agent` (`pi.assistant`), `system` (`pi.system`, `pi.compaction`, `pi.reset`, unknown kinds, orphan tool results); RFC3339 timestamps from stored epoch milliseconds; `stop_reason` mapping `stop -> completed`, `toolUse -> tools`, `error -> errored`, `length -> max_tokens`, `aborted -> cancelled`, `deferred -> deferred`; `compaction.trigger` mapping; `Agent.name` is **`"unknown"`** because the metadata allowlist carries no agent/model identity (ATIF requires the field).
+- Actions: one `Action` per tool call (`action_id`, `type: "tool"`, `name`), matched tool results joined by `toolCallId` (`errored` only when known; start/end times when available), **no `arguments` or `output`**. `modified_fields` records omitted `content`/`arguments`/`output` as `{ redactions: [{ strategy: "omitted", reason: "policy", code: "METADATA_ONLY_ALLOWLIST" }] }` (FieldModification objects, never arrays).
+- ATIF `StepMetrics`: Pi usage is disjoint (`input` uncached, `output` includes `reasoning`, `cacheRead`/`cacheWrite` separate) while ATIF is inclusive; conversion is `input_tokens = input + cacheRead + cacheWrite`, `output_tokens = output`, `cache_read_tokens = cacheRead`, `cache_write_tokens = cacheWrite`, `reasoning_tokens = reasoning`. Fields are emitted only when the invariant is satisfiable from known numbers; error-placeholder zero usage (error/`stopReason=error` with all-zero usage and absent/zero reasoning) **omits metrics** rather than claiming measured zero. `cost_usd = costTotal`; `cost_source = "reported"` when `totalFromProvider === true`, `"estimated"` when `false`, omitted when unknown. Payment is never claimed.
+- `Trajectory.final_metrics`: `total_steps`, `total_llm_calls`, token totals only when every counted LLM step has the field, `total_duration_ms = end_time - start_time`, `total_cost_usd` only when every counted LLM-calling/metric-bearing step/action has `cost_usd` (all-or-nothing), `cost_source` only when all non-null sources agree.
+
+Metadata-only is a **producer allowlist** (ATIF schema permits content). Raw prompts, thinking, summaries, handoffs, tool arguments/results, error text, diagnostics text, paths, DB rows and secrets are never read into the document. Omitted optional ATIF fields mean unknown, not zero.
+
+### Audit extension namespace
+
+ATIF has no native phase/task/ledger/coverage/basis/address/method concepts, so the proven remainder lives in one namespaced extension:
+
+`ATIF_AUDIT_EXTENSION_NAMESPACE = "https://github.com/VanDalkvist/pi-durable-audit/schema/audit/v1"`
+
+- `meta.extensions[NS]`: `{ formatVersion: 1, status, issues, source, bounds, metrics }` (total-scope `MetricFacts`).
+- `trajectory.extensions[NS]`: `{ thread: { id, role, parentId, present, completeness }, phases, metrics, entries, tasks, ledger }` (`metrics` = thread + phase scope facts; `entries`/`tasks`/`ledger` are the metadata-only frozen facts).
+- `step.extensions[NS]`: `{ entryId, kind, phaseId }` (same shape on actions).
+
+Every `MetricFact` carries `id`, `scope`, `metric`, `state` (`observed|partial|not-observed|unavailable|unknown|not-applicable|unsupported`), `basis` (`exact|derived|heuristic|judgment`), `value`, `coverage`, `address` `{ sourceKind: "audit-document", sourceId, threadId, phaseId, entryId, field }` and `method`. Non-data states have `value: null`, never `0`/success. `PhaseFacts` carry boundary entry ids/timestamps, `endStatus`, `durationMs`, `completeness`, `method: "input-to-first-final-stop-v1"`, `basis: "derived"`.
+
+Phase rule: input markers are `pi.harness.input` entries when present, otherwise `pi.user` (pure Durable). Each marker starts a phase ending at the first `pi.assistant` with `stopReason === "stop"` before the next marker (inclusive), or explicitly unterminated/interrupted with partial/unknown coverage. A later input starts a follow-up phase excluded from the previous one. At most 32 phases per thread; excess markers truncate with `PHASES_TRUNCATED` and status `partial`.
+
+The decoded `audit` object returned by `decodeAtifAuditDocument` flattens this to `{ formatVersion, status, issues, source, bounds, metrics, threads }`; each thread has `{ id, role, parentId, present, completeness, phases, metrics, entries, tasks, ledger }`. Consumers must use these ready facts/cells and must not recompute analytics or declare a second field schema.
+
+## Pi Durable extension (plugin) — pure Durable proof
+
+```js
+import { Harness, MemoryStorage, createRegistry } from "@earendil-works/pi-durable";
+import { createAuditExtension } from "pi-durable-audit/durable";
+
+const registry = createRegistry();
+const harness = await Harness.open(storage, { models, registry }, context);
+const extension = createAuditExtension({ harness });
+registry.install(extension);     // real defineExtension/defineTool, tool "session_audit"
+// ... submit input; the model calls "session_audit"; details contains the ATIF document + sha256
+registry.uninstall(extension);   // tool/extension disappears; existing Durable state remains readable
+```
+
+`createAuditExtension` uses public `@earendil-works/pi-durable` APIs (`defineExtension`, `defineTool`) and the public `Harness` read surface through `readHarnessSnapshot`; no Pi Roam or Arc Loop modules are imported. Tests in `modules/extension/extension.test.mjs` prove install, invocation through a real Durable tool task with the public `@earendil-works/pi-ai/providers/faux` provider, deterministic re-audit, uninstall/disable, intact existing state, and `tool_unavailable` on later calls.
+
+`auditDurableConversation(harness, { threadIds, roles?, limits })` returns `{ input, facts, ndjson, document, sha256 }` for direct programmatic use on an open harness.
+
+## Explicit offline frozen snapshot reader
+
+```js
+import { readFrozenSnapshot } from "pi-durable-audit/reader";
+
+const input = await readFrozenSnapshot({
+  snapshotPath: "/explicit/frozen/worker-store.sqlite",
+  allow: { threadIds: ["1"], roles: { "1": "main" } },
+  limits: { maxThreads: 4, maxEntriesPerThread: 100, maxTasksPerThread: 10 },
+});
+```
+
+- Only one explicit regular file path; directories, `server/store.sqlite`-like server stores and auto-discovery are refused.
+- WAL-safe private copy (`main` + existing `-wal` when WAL header) in a `0700` temp directory under Effect Scope; the source file is never opened with SQLite, and source/sidecars are never modified; cleanup runs on success and failure.
+- Read only through public Pi Durable 1.12.0 APIs: `openNodeSqliteDatabase(copy, { mode: "read-only" })` → `openStore(sqliteBackend(db), BACKGROUND_CONTEXT)` → `StoreStorage.open(store, "pi.harness.durable", context)` → `Harness.open(storage, { models: createModels(), registry: createRegistry(), readOnly: true }, context)`.
+- **No hand-written SQL schema/row-version gate, no Chord delta decoder and no metadata-SQL fallback.**
+
+CLI:
+
+```sh
+pi-durable-audit audit --snapshot frozen.sqlite --thread 1 --role 1=main \
+  --max-threads 4 --max-entries-per-thread 100 --max-tasks-per-thread 10 > audit.atif.jsonl
+pi-durable-audit validate audit.atif.jsonl
+pi-durable-audit schema
+```
+
+`audit` prints ATIF v2.0 NDJSON on stdout (exit 0 when a document is produced; `status ok|partial|unsupported` is inside the document). Errors print a safe JSON code on stderr (exit 1 failure, exit 2 usage) without echoing paths/values.
+
+## Known losses and limits
+
+Detailed ledger in [`docs/before-after.md`](docs/before-after.md) and reuse research in [`docs/research/2026-12-28/reuse.md`](docs/research/2026-12-28/reuse.md) (not packed).
+
+- The public Durable 1.12.0 read path does not expose `chord_store_schema` and ignores row-level `$v`/`record$v` on read; `source.storeSchemaVersion` is always `"unknown"`. Old/new/missing table schema is rejected as unsupported via structured SQLite read-only/open errors; per-row version mismatches are no longer rejected (old hand-written SQL gate guarantee lost); no `PRAGMA quick_check`.
+- ATIF has no native tasks/ledger/phases/coverage/basis/address/method — these live in the extension namespace, not in ATIF core `FinalMetrics`.
+- `Trajectory.agent.name` is required by ATIF but not in the metadata allowlist → `"unknown"`.
+- Pi usage vs ATIF inclusive token accounting may omit ATIF token fields when components are unknown; raw Pi usage numbers and `totalFromProvider` remain in the extension entries. `cacheWrite1h` is not represented in ATIF metrics.
+- `FinalMetrics.total_cost_usd` is omitted whenever any counted LLM-calling step lacks cost (for example error placeholders); detailed cost metrics remain in the extension with catalog/provider provenance; payment is always unknown.
+- The official ATIF validator/schema does not enforce several document rules and has no official Node SDK; this package implements documented rules and verifies against the official Python CLI in development, while shipping an offline Ajv2020 + Effect decoder.
+
+## Verification
+
+```sh
+npm test
+uv run --python 3.12 --with 'atif[cli]==2.0.0' atif validate --strict --json modules/contract/fixtures/narrow.atif.jsonl
+```
+
+`npm test` covers reader (WAL/refusals/schema-unsupported/corruption/limits/unknown fields/tasks/ledger), metrics/phases, contract schema parity/positive/negative controls, CLI, pure-Durable extension install/uninstall and clean-consumer tarball install without Pi peers. Only synthetic fixtures are used; real databases were never opened.
+
+Development policy/CLI UX reference: Vercel CLI design system at `vercel/vercel@155eacfa16840e68ae54bc50ee72fc8e16733857` (`packages/cli/.agents/skills/cli-ux/SKILL.md`, invariants and What to Read); intentional deviation: JSON/NDJSON-first output with no prompts/color, because this is a deterministic machine/agent command.

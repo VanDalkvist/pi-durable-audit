@@ -1,0 +1,62 @@
+{
+  "arcId": "arc-000001",
+  "assignmentSha256": "2cce514a466f51946a16b70b5fc7d012322b7d80018ed7466f1f676c63c55ec6",
+  "checks": [
+    {
+      "evidence": "docs/research/2026-12-28/reuse.md §3.1, §5(7), §7.1, commit 46b2fd6",
+      "id": "check-0001",
+      "observed": "Reuse probe (not product review): public Pi Durable 1.12.0 readOnly composition openNodeSqliteDatabase(read-only)->openStore->StoreStorage.open->Harness.open({readOnly:true}) reads synthetic worker store entries/tasks/UsageDoc; file hash unchanged; writes/resume refused ReadOnlySession; sidecars -wal/-shm created in writable dir. Old/new/missing schema -> readonly-write error; corrupt -> file is not a database / database disk image is malformed / SyntaxError; row $v/record$v mismatches and staging table state accepted (row-version gate lost); standalone openNodeSqliteStorage mode read-only fails even current schema; worker store opened via standalone writable silently adds 9 tables; writable open of v3 migrates to v4. No SQL gate per ISC-1; storeSchemaVersion cannot be read publicly.",
+      "outcome": "PASS"
+    },
+    {
+      "id": "check-0002",
+      "outcome": "NOT_RUN",
+      "reason": "Producer Durable extension/plugin implementation pending; reuse probe does not cover product implementation."
+    },
+    {
+      "evidence": "docs/research/2026-12-28/reuse.md §0, §3.2-3.4, §5, §7.2-7.3, commit 46b2fd6",
+      "id": "check-0003",
+      "observed": "Reuse comparison on same positive/counterexample: official ATIF v2.0 schema+Python CLI 2.0.0 strict accepts metadata-only trajectories (control-based positive, phase positive, frozen-contract shape without session/session_id, meta/trajectory/step extensions NS, agent.name unknown, modified_fields FieldModification objects) with 0 findings; rejects bad version, extra fields, missing meta first/duplicate meta, step_id gap, non-inclusive tokens; silently accepts naive Pi input 100 vs 115, total_cost_usd gap, dangling parent, content canary -> producer/decoder rules required. Effect 4.2.1 Schema.toJsonSchemaDocument(onExcessProperty:error) recipe works; Ajv 2020 and pi-schema@1.12.0 agree on generated schema; pi-schema also compiles official ATIF schema (9ms). canonicalize 5.1.0 equals baseline canonicalJson on valid JSON, rejects NaN/Inf/lone surrogate instead of mangling. Frozen interface namespace/names verified; caveats sent: modified_fields object shape, one Effect version copy (consumer pins 4.2.1 vs announced 4.2.2), storeSchemaVersion cannot be filled without SQL, Ajv findings must map codes/paths only.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "docs/research/2026-12-28/reuse.md §3.1, §3.4-3.6, §4, commit 46b2fd6",
+      "id": "check-0004",
+      "observed": "Reusable inputs verified for producer metrics (not producer implementation): UsageDoc keys only models/tools, cumulative, no time/count/cause; fork starts empty; harness.usage sums conversations without fork-prefix double count; error placeholder zero must be excluded by producer; ledger separate from entries; tokscale and arnim plugins usage-only/private schema; Pi telemetry/OTel vocab only. Producer engine implementation not reviewed here.",
+      "outcome": "INCONCLUSIVE"
+    },
+    {
+      "evidence": "docs/research/2026-12-28/reuse.md §3.3, §5(1), §7.3, commit 46b2fd6",
+      "id": "check-0005",
+      "observed": "Phase boundaries are not native ATIF; phase-positive synthetic doc with task steps 1-3 and follow-up 4-5 in extension namespace passed official strict validation 0 findings; control snapshot has no final stop. Phase arithmetic must stay in extension facts; producer implementation not reviewed here.",
+      "outcome": "INCONCLUSIVE"
+    },
+    {
+      "evidence": "docs/research/2026-12-28/reuse.md §3.2, §7.2, commit 46b2fd6",
+      "id": "check-0006",
+      "observed": "Effect 4.2.1 Scope/Cause probe: acquireRelease released LIFO on success, typed fail, die; Exit distinguishes hasFails/hasDies; Cause.pretty carries cause. Schema strict decode + toJsonSchemaDocument recipe tested; candidate product decode/Scope wiring not reviewed here (Effect 4.2.2 not probed).",
+      "outcome": "PASS"
+    },
+    {
+      "id": "check-0007",
+      "outcome": "NOT_RUN",
+      "reason": "Public interface/consumer integration pending; reuse probe verifies frozen interface and ATIF schemas only."
+    },
+    {
+      "evidence": "docs/research/2026-12-28/reuse.md §4, commit 46b2fd6",
+      "id": "check-0008",
+      "observed": "Before/after deletion ledger recorded from baseline ab5b2af in reuse.md §4 (delete modules/pi-reader/** incl sqlite-gate, read-metadata-sql, chord-delta; delete projection analytics engine in consumer; do not port SQL/delta/gate; producer owns ATIF contract/Effect extension; retained report/map). Actual removal/package synchronization pending other owners.",
+      "outcome": "INCONCLUSIVE"
+    },
+    {
+      "evidence": "git 46b2fd6; reuse.md; send messages; origin/main readback",
+      "id": "check-0009",
+      "observed": "Reuse protocol pushed to main: pi-durable-audit commit 46b2fd61fa1a31988894254dfe509bb73375b78a, docs/research/2026-12-28/reuse.md sha256 0d77f8e5ba148fbb0be794dcbeb0e4e44c167af2350238807fb16a1b8bfd5867, readback from origin/main matches. Assignment arc-000001/loop-000002/turn-000001/run-000003 revision 793d4f5; earlier loop-000001 assignment and ATIF pivot timing recorded honestly, no retroactive claim. Facts sent to durable-owner-max and audit-plugin-max for arc observe.",
+      "outcome": "PASS"
+    }
+  ],
+  "loopId": "loop-000002",
+  "runId": "run-000003",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}
