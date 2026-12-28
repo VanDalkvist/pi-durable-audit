@@ -634,7 +634,7 @@ test("missing allowlisted thread: unknown/null metrics and no phases", () => {
   );
   assert.equal(result.status, "partial");
   assert.deepEqual(result.issues, [{ code: "ALLOWED_THREAD_NOT_FOUND" }]);
-  assert.deepEqual(result.threads, [{ id: "missing", phases: [] }]);
+  assert.deepEqual(result.threads, [{ id: "missing", phases: [], inputPhases: [] }]);
   const facts = byId(result);
   for (const metric of [
     "thread:missing:entries.total",
@@ -676,7 +676,7 @@ test("unsupported input returns explicit unsupported with no invented metrics", 
   );
   assert.equal(result.status, "unsupported");
   assert.deepEqual(result.issues, [{ code: "UNSUPPORTED_STORE_SCHEMA" }]);
-  assert.deepEqual(result.threads, [{ id: "1", phases: [] }]);
+  assert.deepEqual(result.threads, [{ id: "1", phases: [], inputPhases: [] }]);
   assert.deepEqual(result.metrics, []);
   assert.equal(result.bounds.maxPhasesPerThread, MAX_PHASES_PER_THREAD);
 });

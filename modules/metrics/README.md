@@ -51,18 +51,42 @@ total is partial; ledger facts are never emitted in total scope.
 
 ## Phase rule
 
-Markers are `pi.harness.input` entries when present, otherwise `pi.user`, in
-stored entry order. Each marker starts `phase-N` (`input-to-first-final-stop-v1`,
-basis `derived`). The phase range ends before the next marker or at the thread
-end. The first `pi.assistant` with `stopReason: "stop"` in that range closes the
-phase (`endStatus: "final-stop"`, `endTimestamp = timestamp + durationMs` only
-when both are finite, `durationMs = end - start` only when ordered and both
-known). Otherwise `endEntryId` is null and `endStatus` is
+Phases use stored entry order and never parse text. Two rules coexist:
+
+- **Legacy fallback (`input-to-first-final-stop-v1`)**: when a thread has no
+  `pi.harness.input` entry with a known native `authorKind`, markers are all
+  `pi.harness.input` entries when present, otherwise all `pi.user` entries. This
+  keeps existing narrow/AB controls byte-identical.
+- **Metadata mode (`task-input-to-first-final-stop-v1`)**: when at least one
+  `pi.harness.input` has a known `authorKind` (`person|agent|subagent|conversation|plugin`),
+  task-opening markers are `person`, `agent`, or `conversation` with
+  `authorMain === true` whose `authorConversationId` matches the thread's
+  `parentId` or `ownerConversationId` lineage. `subagent`, `plugin` and
+  `conversation` without `authorMain` are notifications and never open a phase
+  (they stay inside the current phase range). A missing/`unknown` author kind in
+  metadata mode, or a `conversation` main input without confirmed lineage, is
+  ambiguous: it yields an explicit unknown-boundary `PhaseFacts` (`endStatus:
+  "unknown"`, null end/timestamp/duration, `completeness:"unknown"`), issue
+  `PHASE_OPENING_UNKNOWN`, `status:"partial"`, and unknown/null phase metrics.
+
+Each marker starts `phase-N`; its range ends before the next marker or at the
+thread end. The first `pi.assistant` with `stopReason: "stop"` in that range
+closes a task phase (`endStatus: "final-stop"`, `endTimestamp = timestamp +
+durationMs` only when both are finite, `durationMs = end - start` only when
+ordered and both known). Otherwise `endEntryId` is null and `endStatus` is
 `no-final-stop-before-next-input` (another marker follows) or `unterminated`.
 Missing timestamps/duration, out-of-order timestamps, negative spans or
 non-complete entries coverage mark the boundary `partial`/`unknown` with null
 values instead of invented times. At most 32 phases per thread are emitted;
-extra markers add issue `PHASES_TRUNCATED` and make the result `partial`.
+extra task markers add `PHASES_TRUNCATED` and `status:"partial"`. Notifications
+do not consume the cap.
+
+Threads also carry additive `inputPhases`: the legacy all-input-marker boundary
+view (`input-to-first-final-stop-v1`, cap 32) computed beside metadata-aware
+phases. In legacy mode `phases` and `inputPhases` coincide; phase-scoped metrics
+are emitted for `phases` only. When `inputPhases` exceeds 32 markers the result
+adds `INPUT_PHASES_TRUNCATED` and overall status becomes `partial`; truncation
+itself is never hidden.
 
 ## Analytics
 

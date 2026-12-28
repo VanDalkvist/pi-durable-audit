@@ -7,10 +7,20 @@
 // serializes a second portable format.
 
 import { NESTED_METHODS, summarizeNested } from "./nested.mjs";
+import {
+  MAX_PHASES_PER_THREAD,
+  PHASE_METHOD_LEGACY,
+  PHASE_METHOD_TASK,
+  buildPhases,
+} from "./phases.mjs";
 
-export const MAX_PHASES_PER_THREAD = 32;
-
-export const PHASE_METHOD = "input-to-first-final-stop-v1";
+export {
+  MAX_PHASES_PER_THREAD,
+  PHASE_METHOD,
+  PHASE_METHOD_LEGACY,
+  PHASE_METHOD_TASK,
+  PHASE_OPENING_UNKNOWN,
+} from "./phases.mjs";
 
 export const METRIC_METHODS = Object.freeze({
   entriesTotal: "count-entries-v1",
@@ -1082,119 +1092,6 @@ function computeScopeFacts(scope, domains, entries, tasks, ledger, options) {
   return facts;
 }
 
-function buildPhases(thread, entriesDomain) {
-  if (entriesDomain === "unknown") {
-    return { phases: [], phaseEntries: [], truncated: false };
-  }
-  const entries = Array.isArray(thread.entries) ? thread.entries : [];
-  const harnessMarkers = [];
-  const userMarkers = [];
-  for (let index = 0; index < entries.length; index += 1) {
-    const kind = entries[index]?.kind;
-    if (kind === "pi.harness.input") harnessMarkers.push(index);
-    else if (kind === "pi.user") userMarkers.push(index);
-  }
-  const markers = harnessMarkers.length > 0 ? harnessMarkers : userMarkers;
-  if (markers.length === 0) {
-    return { phases: [], phaseEntries: [], truncated: false };
-  }
-  const truncated = markers.length > MAX_PHASES_PER_THREAD;
-  const kept = markers.slice(0, MAX_PHASES_PER_THREAD);
-  const phases = [];
-  const phaseEntries = [];
-
-  for (let index = 0; index < kept.length; index += 1) {
-    const inputIndex = kept[index];
-    const inputEntry = entries[inputIndex];
-    const nextMarkerIndex =
-      index + 1 < markers.length ? markers[index + 1] : entries.length;
-    let endIndex = -1;
-    for (let cursor = inputIndex; cursor < nextMarkerIndex; cursor += 1) {
-      const candidate = entries[cursor];
-      if (candidate?.kind === "pi.assistant" && candidate.stopReason === "stop") {
-        endIndex = cursor;
-        break;
-      }
-    }
-
-    let endEntryId = null;
-    let endStatus;
-    let endTimestamp = null;
-    let selectedEntries;
-    if (endIndex >= 0) {
-      const endEntry = entries[endIndex];
-      endEntryId = endEntry.id;
-      endStatus = "final-stop";
-      if (isFiniteNumber(endEntry.timestamp) && isFiniteNumber(endEntry.durationMs)) {
-        endTimestamp = endEntry.timestamp + endEntry.durationMs;
-      }
-      selectedEntries = entries.slice(inputIndex, endIndex + 1);
-    } else {
-      endStatus =
-        index + 1 < markers.length
-          ? "no-final-stop-before-next-input"
-          : "unterminated";
-      selectedEntries = entries.slice(inputIndex, nextMarkerIndex);
-    }
-
-    const startTimestamp = isFiniteNumber(inputEntry?.timestamp) ? inputEntry.timestamp : null;
-
-    let ordered = true;
-    let previous = null;
-    for (const entry of selectedEntries) {
-      if (isFiniteNumber(entry.timestamp)) {
-        if (previous !== null && entry.timestamp < previous) ordered = false;
-        previous = entry.timestamp;
-      }
-    }
-    if (
-      endTimestamp !== null &&
-      startTimestamp !== null &&
-      endTimestamp < startTimestamp
-    ) {
-      endTimestamp = null;
-      ordered = false;
-    }
-    const durationMs =
-      startTimestamp !== null && endTimestamp !== null && ordered
-        ? endTimestamp - startTimestamp
-        : null;
-
-    let completeness;
-    if (
-      endStatus === "final-stop" &&
-      startTimestamp !== null &&
-      endTimestamp !== null &&
-      ordered &&
-      entriesDomain === "complete"
-    ) {
-      completeness = "complete";
-    } else if (startTimestamp === null && endTimestamp === null) {
-      completeness = "unknown";
-    } else {
-      completeness = "partial";
-    }
-
-    phases.push({
-      id: `phase-${index + 1}`,
-      sequence: index + 1,
-      inputEntryId: inputEntry.id,
-      startEntryId: inputEntry.id,
-      endEntryId,
-      endStatus,
-      startTimestamp,
-      endTimestamp,
-      durationMs,
-      completeness,
-      method: PHASE_METHOD,
-      basis: "derived",
-    });
-    phaseEntries.push(selectedEntries);
-  }
-
-  return { phases, phaseEntries, truncated };
-}
-
 function normalizeIssues(inputIssues, extraCodes) {
   const codes = new Set();
   if (Array.isArray(inputIssues)) {
@@ -1232,7 +1129,7 @@ export function computeMetrics(input) {
       status: "unsupported",
       issues: normalizeIssues(input.issues, []),
       bounds,
-      threads: rawThreads.map((thread) => ({ id: thread.id, phases: [] })),
+      threads: rawThreads.map((thread) => ({ id: thread.id, phases: [], inputPhases: [] })),
       metrics: [],
     };
   }
@@ -1242,9 +1139,9 @@ export function computeMetrics(input) {
   const threadDomains = [];
   const allEntries = [];
   const allTasks = [];
-  let phasesTruncated = false;
   let anyNonCompleteThread = false;
   let anyUnknownEntryKind = false;
+  const phaseIssueCodes = new Set();
 
   for (const thread of rawThreads) {
     const entries = Array.isArray(thread.entries) ? thread.entries : [];
@@ -1268,13 +1165,18 @@ export function computeMetrics(input) {
       }),
     );
 
-    const { phases, phaseEntries, truncated } = buildPhases(thread, domains.entries);
-    if (truncated) phasesTruncated = true;
+    const {
+      phases,
+      phaseEntries,
+      issues: threadPhaseIssues = [],
+      inputPhases,
+    } = buildPhases(thread, domains.entries);
+    for (const code of threadPhaseIssues) phaseIssueCodes.add(code);
     for (let index = 0; index < phases.length; index += 1) {
       const phase = phases[index];
       const phaseScope = { type: "phase", threadId: thread.id, phaseId: phase.id };
       const phaseDomains = {
-        entries: domains.entries,
+        entries: phase.endStatus === "unknown" ? "unknown" : domains.entries,
         tasks: "complete",
         ledger: "complete",
       };
@@ -1299,7 +1201,7 @@ export function computeMetrics(input) {
       );
       facts.push(...nonTimeFacts, ...timeFacts);
     }
-    threadSummaries.push({ id: thread.id, phases });
+    threadSummaries.push({ id: thread.id, phases, inputPhases });
   }
 
   // Overall totals: entries/tasks flattened; domains aggregated separately.
@@ -1325,14 +1227,14 @@ export function computeMetrics(input) {
   const status =
     input.status === "partial" ||
     noThreads ||
-    phasesTruncated ||
     anyNonCompleteThread ||
-    anyUnknownEntryKind
+    anyUnknownEntryKind ||
+    phaseIssueCodes.size > 0
       ? "partial"
       : "ok";
   const extraCodes = [];
   if (noThreads) extraCodes.push("NO_THREADS_PRESENT");
-  if (phasesTruncated) extraCodes.push("PHASES_TRUNCATED");
+  for (const code of phaseIssueCodes) extraCodes.push(code);
 
   return {
     status,
