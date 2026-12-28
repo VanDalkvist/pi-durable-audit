@@ -1,0 +1,34 @@
+{
+  "arcId": "arc-000002",
+  "assignmentSha256": "4fad0be697ffdb33c8895b5f3b4e747edbe8ee47b492cd6c28874ac1ab35031c",
+  "checks": [
+    {
+      "evidence": "durable-reuse-max frozen-base verification message on 922557a / tar b0d2652b7a57925256ef2bf294c26f741b4dcd0bd958c9d808016811b45b74a9; synthetic base/frozen.sqlite + exact installed 0.3.1; verify.mjs paging section",
+      "id": "check-0001",
+      "observed": "Independent frozen-base verification by durable-reuse-max (synthetic frozen Pi Roam worker snapshot, public Pi Durable 1.12.0 APIs; exact installed 0.3.1 tar): 2 paging threads 620/560 entries + 530/520 tasks; source sha256 e548253e51e8b415e9137fdd3fd15b7df32fa7fa4339dca0d4b1bb9b7b9cba0b unchanged before/after and inputSha256 same; page1 entries 500/500 tasks 512/512 observed 500/512 complete false nextAfter 537/1157; page2 entries 120/60 tasks 18/8 cumulative observed 620/560 and 530/520 complete true nextAfter null; bounds unchanged 16/500/512; INVALID_CONTINUATION exit1; max-entries 501 exit1 LIMIT_OUT_OF_RANGE; repeated page1 byte-identical. No raw values.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "durable-reuse-max verification on 922557a / tar b0d2652b...; official atif 2.0.0 validate --strict; audit-plugin-max arc-000010/loop-000001/turn-000001/run-000001 compatibility PASS",
+      "id": "check-0002",
+      "observed": "Decoded paged docs have extension page/window/coverage/paging metadata; paging.sourceId == source.inputSha256; continuation deterministic/canonical; official atif validate --strict 0 findings on both pages; old 0.2.3-shaped producer-narrow.atif.jsonl decodes ok (backward-compatible additive fields); no raw content/canary in ATIF; CLI selfCheck exit0. Consumer compatibility separately evidenced by audit-plugin-max arc-000010/run-000001 on 0.3.1 tar.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "durable-reuse-max verification on 922557a / tar b0d2652b...; verify.mjs paging section",
+      "id": "check-0003",
+      "observed": "Boundary accounting verified: page1 boundary assistant toolCall pos499 and page2 matching tool-result pos501; merged computeMetrics thread1 entries 620, tasks 530, toolPairs.matched=1, unmatched=0, orphan=0; phase opener/stop split across pages merged phase-1 complete final-stop endEntryId 542 duration 504200, phase time.wallMs 504200 consistent; ledger included only page1 (window.ledger.included true/false), merged ledger present modelUsages totalTokens 12 once (not summed); merged entries/tasks unique 620/560 and 530/520 ordered; missing-ledger mutant -> PagingMergeError LEDGER_MISSING; duplicate-ledger -> LEDGER_DUPLICATE; page2-only/duplicate-page1 -> PAGE_CHAIN_MISMATCH; encodeAuditAtif(merged overcap) throws safe ATIF_EXTENSION_LIMIT_EXCEEDED without numbers.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "durable-reuse-max verification on 922557a / tar b0d2652b...; audit-plugin-max arc-000010/run-000001; tags ls-remote; producer final verification assignment arc-000002/run-000004",
+      "id": "check-0004",
+      "observed": "Tar b0d2652b... 30 files includes metrics/nested.mjs & phases.mjs; relative imports resolve in clean temp consumer; CLI --version 0.3.1; CLI paging safe exit1/2 errors (INVALID_CONTINUATION/LIMIT_OUT_OF_RANGE); npm test 100/100; docs/README/CHANGELOG/contract version 0.3.1; public fixtures and official strict pass; no publish/deploy; tags verified v0.3.0=cc55a6d (immutable), v0.3.1=922557a; this independent frozen-base verification plus audit-plugin-max consumer compatibility arc-000010/run-000001 completes pending process evidence for producer arc.",
+      "outcome": "PASS"
+    }
+  ],
+  "loopId": "loop-000001",
+  "runId": "run-000004",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}

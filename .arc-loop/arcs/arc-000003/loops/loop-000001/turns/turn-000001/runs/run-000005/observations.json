@@ -1,0 +1,28 @@
+{
+  "arcId": "arc-000003",
+  "assignmentSha256": "fe21df55252bc718bb0509f1f186dbaa29e676d2b715d56464bca39e92f8efe0",
+  "checks": [
+    {
+      "evidence": "durable-reuse-max frozen-base verification on 922557a / tar b0d2652b7a57925256ef2bf294c26f741b4dcd0bd958c9d808016811b45b74a9; synthetic 299-entry/162 details.calls + variants + exact installed tar",
+      "id": "check-0001",
+      "observed": "Independent frozen-base verification by durable-reuse-max on synthetic frozen Pi Roam worker snapshot + exact installed 0.3.1 tar: details.calls codemode controls 3 tool-results counts 100/50/12 sum 162, statuses ok156/error5/incomplete1, complete true/true/false; both-shape control (details.calls + nestedCalls same ids) dedupes to count2 source='both' ambiguous=false complete=true (not 4); explicit empty [] -> present true complete true count0; bash non-codemode with details.calls -> nested null; malformed item -> count1 malformed true unknownStatus1 complete null; native nestedCalls 3 -> count3 source='nestedCalls' preserved; no canary args/error/subject/result/path in ATIF (canariesFound=[]); old 0.2.3 docs decode ok. Note: native status 'running' classified unknown/malformed by documented unfinished set; not a product finding.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "durable-reuse-max verification on 922557a / tar b0d2652b...; official atif 2.0.0 validate --strict; audit-plugin-max arc-000010/run-000001",
+      "id": "check-0002",
+      "observed": "299-entry control sum details.calls.length=162 gives thread nested.callCount observed 162, okCount156, errorCount5, incompleteCallCount1, incompleteCount1, presentCount3, absentCount0; absence controls: thread no tool-results -> nested.callCount state not-applicable value null; bash-only tool-result presentCount0 -> not-observed value null; codemode details.calls [] -> observed value 0; variants thread partial callCount6 (present4/absent1/explicitEmpty1/malformed2/unknownCompleteness2) deterministic; phase/thread/total scopes present; official atif strict 0 findings; old 0.2.3 decode ok; no canary leak; consumer compatibility separately evidenced by audit-plugin-max arc-000010/run-000001.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "durable-reuse-max verification on 922557a / tar b0d2652b...; audit-plugin-max arc-000010/run-000001; producer final assignment arc-000003/run-000005",
+      "id": "check-0003",
+      "observed": "Producer/regression verified on exact tar: npm test 100/100 (incl nested/phases/paging); docs/contract/README/CHANGELOG 0.3.1; tar30 includes nested.mjs/phases.mjs; clean install CLI/metrics/reader/schema OK; public fixtures official strict ok; no publish/tag moves (v0.3.0 cc55a6d, v0.3.1 922557a); independent frozen-base verification plus consumer compatibility arc-000010/run-000001 completes pending process evidence.",
+      "outcome": "PASS"
+    }
+  ],
+  "loopId": "loop-000001",
+  "runId": "run-000005",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}

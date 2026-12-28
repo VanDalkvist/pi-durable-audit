@@ -1,0 +1,34 @@
+{
+  "arcId": "arc-000004",
+  "assignmentSha256": "ab3aaae8da94805d9acf41c065238d7e58c080781c5e7b0a67af072986489444",
+  "checks": [
+    {
+      "evidence": "durable-reuse-max frozen-base verification on 922557a / tar b0d2652b7a57925256ef2bf294c26f741b4dcd0bd958c9d808016811b45b74a9; 513-entry/64-input control + exact installed tar",
+      "id": "check-0001",
+      "observed": "Independent frozen-base verification by durable-reuse-max on synthetic frozen Pi Roam worker snapshot + exact installed 0.3.1 tar: thread4 513 entries/64 pi.harness.input; author projection counts conversation49/subagent15/other0; authorKind/authorMain/authorOutcome/authorConversationId and thread owner/parent safe allowlisted tokens; no raw author names/text/paths/canaries in output; extension additive fields accepted; old 0.2.3-shaped fixtures decode ok; deterministic.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "durable-reuse-max verification on 922557a / tar b0d2652b...; phases 513-entry/64 input + followup/legacy/ambiguous/non-lineage controls",
+      "id": "check-0002",
+      "observed": "Metadata-native phase rules verified: thread4 task phases = 2 complete final-stop method task-input-to-first-final-stop-v1 (47 conversation non-main + 15 subagent notifications stay inside phases and open none); followup control (person opener+stop, agent follow-up+stop) = 2 complete final-stop phases (phase1 ends first stop before follow-up; follow-up starts phase2); legacy control (input without author) = 1 complete phase method input-to-first-final-stop-v1; ambiguousMeta (known subagent notification + unknown-author input) and nonLineage (conversation main true id not in lineage) = endStatus unknown, completeness unknown, durationMs null, PHASE_OPENING_UNKNOWN issue, no invented time; unknown-only author thread keeps legacy method as documented.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "durable-reuse-max verification on 922557a / tar b0d2652b...; phases 513-entry paged merge + 33-openers control",
+      "id": "check-0003",
+      "observed": "Thread4 merged over 2 paged pages retains 513 entries/64 inputs and yields 2 complete final-stop task phases (phase1 entries 1517..1518 duration200ms; phase2 entries 2014..2018 duration500ms), not 32 bogus/0 final-stop; page1 alone had phase2 unterminated/partial (cross-page opener/stop) and merge recomputed complete without loss/duplicate; inputPhases legacy view 32 capped with INPUT_PHASES_TRUNCATED only, no PHASES_TRUNCATED for 2 true phases; 33 true openers control -> 32 phases complete + issues INPUT_PHASES_TRUNCATED/PHASES_TRUNCATED, status partial; phase-scoped metrics present (phase1 entries.total2, time.wallMs200, tokens.totalTokens16, toolPairs.matched0) consistent with thread/total, no double count; no raw text/canary in outputs.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "durable-reuse-max verification on 922557a / tar b0d2652b...; audit-plugin-max arc-000010/loop-000001/turn-000001/run-000001 compatibility PASS; producer final assignment arc-000004/run-000005",
+      "id": "check-0004",
+      "observed": "Exact tar/version/docs synchronized; npm test 100/100 incl author/lineage/notification/follow-up/multi-window phase controls + prior privacy; official atif strict 0 findings on phase outputs; public fixtures decode; clean install/CLI works; no publish/real DB/tag moves; consumer compatibility evidenced separately by audit-plugin-max arc-000010/run-000001 on 0.3.1 tar (v0.4.1 53/53, old 0.2.3 compat separate, CLI/imports/decoder verified); independent frozen-base verification by durable-reuse-max completes producer pending process evidence.",
+      "outcome": "PASS"
+    }
+  ],
+  "loopId": "loop-000001",
+  "runId": "run-000005",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}
