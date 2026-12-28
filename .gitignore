@@ -1,0 +1,14 @@
+node_modules/
+.agent-tools/
+*.sqlite*
+*.db*
+*.wal
+*.shm
+.env*
+*.log
+*.tgz
+*.jsonl
+*.ndjson
+private/
+.snapshots/
+.DS_Store
