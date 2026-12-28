@@ -21,6 +21,8 @@ const STOP_REASON_MAX = 64;
 const TOOL_CALLS_MAX = 32;
 const SYSTEM_ARRAY_MAX = 64;
 const NESTED_COUNT_MAX = 10000;
+const NESTED_FINISHED_STATUSES = new Set(["ok", "error"]);
+const NESTED_UNFINISHED_STATUSES = new Set(["running", "unfinished", "cancelled"]);
 const LEDGER_ARRAY_MAX = 64;
 const MAX_RFC3339_MS = 253402300799999;
 
@@ -227,6 +229,75 @@ function projectAssistantFields(entry, first, stopReason) {
   return truncated || stopReason.truncated;
 }
 
+// Metadata-only nested-call projection from public Pi 1.12.0 tool-result messages.
+// Precedence: native `nestedCalls` ({calls, complete}) wins over `details.calls` (CodemodeNestedCall[])
+// so the same calls are never counted twice. Only structural facts are returned: absence (`null`),
+// explicit empty (`present:true, complete:true, count:0`), count capped at NESTED_COUNT_MAX, and
+// completeness (true/false/null unknown). Call ids, names, arguments, errors, subjects, paths and
+// output paths are never copied or emitted.
+function projectNestedCalls(raw) {
+  if (!isPlainObject(raw)) return { nested: null, truncated: true };
+  let truncated = false;
+  let complete = null;
+  if (raw.complete !== undefined && raw.complete !== null) {
+    if (typeof raw.complete === "boolean") complete = raw.complete;
+    else truncated = true;
+  }
+  let rawCount = 0;
+  if (Array.isArray(raw.calls)) {
+    rawCount = raw.calls.length;
+  } else if (raw.calls !== undefined && raw.calls !== null) {
+    truncated = true;
+  }
+  const count = Math.min(rawCount, NESTED_COUNT_MAX);
+  if (rawCount > NESTED_COUNT_MAX) truncated = true;
+  return { nested: { present: true, complete, count }, truncated };
+}
+
+function projectDetailsCalls(calls) {
+  if (!Array.isArray(calls)) return { nested: null, truncated: true };
+  const rawCount = calls.length;
+  let truncated = rawCount > NESTED_COUNT_MAX;
+  let hasUnfinished = false;
+  let hasUnknown = false;
+  for (const call of calls) {
+    if (!isPlainObject(call)) {
+      truncated = true;
+      hasUnknown = true;
+      continue;
+    }
+    const status = call.status;
+    if (typeof status === "string" && NESTED_FINISHED_STATUSES.has(status)) continue;
+    if (typeof status === "string" && NESTED_UNFINISHED_STATUSES.has(status)) {
+      hasUnfinished = true;
+      continue;
+    }
+    truncated = true;
+    hasUnknown = true;
+  }
+  const complete = hasUnfinished ? false : hasUnknown ? null : true;
+  return {
+    nested: {
+      present: true,
+      complete,
+      count: Math.min(rawCount, NESTED_COUNT_MAX),
+    },
+    truncated,
+  };
+}
+
+function projectNested(first) {
+  if (!isPlainObject(first)) return { nested: null, truncated: false };
+  if (first.nestedCalls !== undefined && first.nestedCalls !== null) {
+    return projectNestedCalls(first.nestedCalls);
+  }
+  if (isPlainObject(first.details)) {
+    const calls = first.details.calls;
+    if (calls !== undefined && calls !== null) return projectDetailsCalls(calls);
+  }
+  return { nested: null, truncated: false };
+}
+
 function projectToolResultFields(entry, first) {
   let truncated = false;
   const toolCallId = optionalString(first ? first.toolCallId : undefined, OPTIONAL_STRING_MAX);
@@ -238,36 +309,9 @@ function projectToolResultFields(entry, first) {
     truncated = true;
   }
   entry.isError = first ? booleanOrNull(first.isError) : null;
-  if (first && first.nestedCalls !== undefined && first.nestedCalls !== null) {
-    if (!isPlainObject(first.nestedCalls)) {
-      truncated = true;
-      entry.nested = null;
-    } else {
-      const nestedCalls = first.nestedCalls;
-      if (
-        nestedCalls.complete !== undefined &&
-        nestedCalls.complete !== null &&
-        typeof nestedCalls.complete !== "boolean"
-      ) {
-        truncated = true;
-      }
-      let rawCount = 0;
-      if (Array.isArray(nestedCalls.calls)) {
-        rawCount = nestedCalls.calls.length;
-      } else if (nestedCalls.calls !== undefined && nestedCalls.calls !== null) {
-        truncated = true;
-      }
-      const count = Math.min(rawCount, NESTED_COUNT_MAX);
-      if (rawCount > NESTED_COUNT_MAX) truncated = true;
-      entry.nested = {
-        present: true,
-        complete: booleanOrNull(nestedCalls.complete),
-        count,
-      };
-    }
-  } else {
-    entry.nested = null;
-  }
+  const nestedProjection = projectNested(first);
+  entry.nested = nestedProjection.nested;
+  if (nestedProjection.truncated) truncated = true;
   return truncated;
 }
 

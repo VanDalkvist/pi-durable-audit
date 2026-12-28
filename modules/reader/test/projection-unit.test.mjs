@@ -310,6 +310,63 @@ test("entry projection recognizes kinds, unknown kinds and stop/compaction allow
   assert.deepEqual(projectParentId({ parent: { conversationId: "BAD_ID" } }), { parentId: null, truncated: true });
 });
 
+test("details.calls projection caps counts, derives completeness and prefers nestedCalls", () => {
+  const detailsCapped = projectEntry({
+    id: 31,
+    kind: "pi.tool-result",
+    model: [
+      {
+        role: "toolResult",
+        toolCallId: "c1",
+        toolName: "codemode",
+        content: [],
+        details: { calls: Array.from({ length: 10005 }, () => ({ status: "ok" })) },
+        isError: false,
+        timestamp: 1,
+      },
+    ],
+  });
+  assert.deepEqual(detailsCapped.entry.nested, { present: true, complete: true, count: 10000 });
+  assert.equal(detailsCapped.truncated, true);
+
+  const precedence = projectEntry({
+    id: 32,
+    kind: "pi.tool-result",
+    model: [
+      {
+        role: "toolResult",
+        toolCallId: "c1",
+        toolName: "codemode",
+        content: [],
+        nestedCalls: { calls: [{ status: "ok" }, { status: "ok" }], complete: true },
+        details: { calls: Array.from({ length: 4 }, () => ({ status: "ok" })) },
+        isError: false,
+        timestamp: 1,
+      },
+    ],
+  });
+  assert.deepEqual(precedence.entry.nested, { present: true, complete: true, count: 2 });
+  assert.equal(precedence.truncated, false);
+
+  const incomplete = projectEntry({
+    id: 33,
+    kind: "pi.tool-result",
+    model: [
+      {
+        role: "toolResult",
+        toolCallId: "c1",
+        toolName: "codemode",
+        content: [],
+        details: { calls: [{ status: "ok" }, { status: "cancelled" }, { status: "running" }] },
+        isError: false,
+        timestamp: 1,
+      },
+    ],
+  });
+  assert.deepEqual(incomplete.entry.nested, { present: true, complete: false, count: 3 });
+  assert.equal(incomplete.truncated, false);
+});
+
 test("ledger projection rejects malformed shapes explicitly", () => {
   assert.deepEqual(projectLedger(null), { ledger: null, invalid: false, truncated: false });
   assert.deepEqual(projectLedger({ models: [], tools: {} }), { ledger: null, invalid: true, truncated: false });

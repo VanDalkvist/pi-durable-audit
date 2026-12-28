@@ -113,7 +113,7 @@ export function assertEntryShape(entry) {
       assert.deepEqual(keys(entry.nested), ["complete", "count", "present"]);
       assert.equal(entry.nested.present, true);
       assert.ok(entry.nested.complete === null || typeof entry.nested.complete === "boolean");
-      assert.ok(Number.isInteger(entry.nested.count) && entry.nested.count >= 0);
+      assert.ok(Number.isInteger(entry.nested.count) && entry.nested.count >= 0 && entry.nested.count <= 10000);
     }
   }
   if (entry.kind === "pi.system") {
