@@ -2,7 +2,7 @@
 
 Standalone public **Pi Durable** session-audit plugin and explicit offline edge. It reads explicitly selected frozen sessions or an already-open public Pi Durable 1.12.0 `Harness` without Pi Roam or Arc Loop at runtime, and produces a deterministic **metadata-only ATIF v2.0 `trajectories` NDJSON** document with ready metrics, provenance, coverage and intra-thread phase boundaries (task vs follow-up).
 
-Status: **0.2.1 pre-release**, not published to npm (0.2.0 was the pre-review candidate; fixes in 0.2.1). Only synthetic inputs and public sources live in Git, tests and the package. No live-store discovery, network, LLM, telemetry or database access from project tools. Real session databases must never be opened or published by this project.
+Status: **0.2.2 pre-release**, not published to npm (0.2.0/0.2.1 were pre-acceptance candidates; 0.2.2 fixes chronology validation and makes the schema decoder filesystem-free). Only synthetic inputs and public sources live in Git, tests and the package. No live-store discovery, network, LLM, telemetry or database access from project tools. Real session databases must never be opened or published by this project.
 
 ## Public surface
 
@@ -39,7 +39,7 @@ if (!result.ok) {
 
 `validateAtifAuditDocument(input)` returns `{ ok: true }` or `{ ok: false, findings }`. Input is a NDJSON string or an array of parsed record objects. Validation combines:
 
-- the **official ATIF v2.0 JSON Schema 2020-12** (`modules/contract/atif-schema/`, vendored unchanged from `harbor-framework/atif` commit `8fae085020bd737a3fc712cfbcae032cb8433c49`, Apache-2.0, see `LICENSE` there) compiled with Ajv2020;
+- the **official ATIF v2.0 JSON Schema 2020-12** (vendored file copy under `modules/contract/atif-schema/` plus embedded ESM constants in `modules/contract/atif-schema-embedded.mjs`, unchanged from `harbor-framework/atif` commit `8fae085020bd737a3fc712cfbcae032cb8433c49`, Apache-2.0, see `LICENSE` there) compiled with Ajv2020 without any `node:fs` access;
 - document/semantic rules absent from the per-line schema: line-1 `meta` with `schema_version: "ATIF-v2.0"` and `document_type: "trajectories"`, no later `meta`, allowed record types, unique `trajectory_id`, trajectory before its steps, contiguous ascending `step_id`, delta parent locality, duplicate action ids, lineage cycles, step-count agreement, inclusive token accounting, all-or-nothing `FinalMetrics` cost rollups and cost-source agreement, and extension conformity/matching;
 - the **Effect Schema** audit extension single source (`modules/contract/extension-schema.mjs`), whose generated JSON Schema 2020-12 is committed as `modules/contract/atif-extension.schema.json` and verified against the generator by tests.
 

@@ -1,8 +1,10 @@
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
 import { Schema as S } from "effect";
+import {
+  ATIF_RECORD_SCHEMA,
+  CANONICAL_ACTIONS_SCHEMA,
+  COMMON_DEFS_SCHEMA,
+} from "./atif-schema-embedded.mjs";
 import {
   ATIF_AUDIT_EXTENSION_NAMESPACE,
   ATIF_AUDIT_EXTENSION_SCHEMA,
@@ -20,8 +22,6 @@ export {
   ATIF_SCHEMA_VERSION,
 };
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const SCHEMA_DIR = join(HERE, "atif-schema");
 const decodeWithExcessError = (schema, value) =>
   S.decodeUnknownSync(schema, { onExcessProperty: "error" })(value);
 const tryDecodeWithExcessError = (schema, value) =>
@@ -30,15 +30,14 @@ const tryDecodeWithExcessError = (schema, value) =>
 let validateRecord = null;
 function recordValidator() {
   if (validateRecord !== null) return validateRecord;
-  const read = (name) => JSON.parse(readFileSync(join(SCHEMA_DIR, name), "utf8"));
   const ajv = new Ajv2020({ strict: false, allErrors: true, validateFormats: true });
   ajv.addFormat(
     "date-time",
     /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/u,
   );
-  ajv.addSchema(read("common-defs.schema.json"));
-  ajv.addSchema(read("canonical-actions.schema.json"));
-  validateRecord = ajv.compile(read("atif-record.schema.json"));
+  ajv.addSchema(COMMON_DEFS_SCHEMA);
+  ajv.addSchema(CANONICAL_ACTIONS_SCHEMA);
+  validateRecord = ajv.compile(ATIF_RECORD_SCHEMA);
   return validateRecord;
 }
 
@@ -160,6 +159,19 @@ function checkFinalInclusive(finalMetrics, line, findings) {
   }
 }
 
+function parseTime(value) {
+  if (typeof value !== "string") return undefined;
+  const ms = Date.parse(value);
+  return Number.isFinite(ms) ? ms : undefined;
+}
+
+function chronologyCheck(start, end, line, findings) {
+  const s = parseTime(start);
+  const e = parseTime(end);
+  if (s !== undefined && e !== undefined && s > e) pushFinding(findings, "chronology-inversion", line);
+  return s;
+}
+
 function semanticValidation(records, findings) {
   const lineOf = (index) => index + 1;
   if (records.length === 0) return;
@@ -213,6 +225,7 @@ function semanticValidation(records, findings) {
       }
       if (seenSessionIds.has(rec.session_id)) pushFinding(findings, "duplicate-record-id", line);
       seenSessionIds.add(rec.session_id);
+      if (isObj(rec.session)) chronologyCheck(rec.session.start_time, rec.session.end_time, line, findings);
     }
     if (type === "trajectory") {
       sawTrajectory = true;
@@ -222,6 +235,7 @@ function semanticValidation(records, findings) {
           pushFinding(findings, "duplicate-record-id", line);
         } else {
           const tr = isObj(rec.trajectory) ? rec.trajectory : {};
+          chronologyCheck(tr.start_time, tr.end_time, line, findings);
           trajectoryRecords.set(id, {
             line, sessionId: rec.session_id, trajectory: tr,
             declaredStepCount: tr.step_count, declaredFirstStepId: tr.first_step_id,
@@ -260,10 +274,14 @@ function semanticValidation(records, findings) {
         }
       }
       if (step !== null) {
+        chronologyCheck(step.start_time, step.end_time, line, findings);
         checkInclusiveMetrics(step.metrics, line, findings);
         if (Array.isArray(step.actions)) {
           for (const action of step.actions) {
-            if (isObj(action)) checkInclusiveMetrics(action.metrics, line, findings);
+            if (isObj(action)) {
+              chronologyCheck(action.start_time, action.end_time, line, findings);
+              checkInclusiveMetrics(action.metrics, line, findings);
+            }
           }
         }
       }
@@ -289,6 +307,16 @@ function semanticValidation(records, findings) {
       }
     }
     const steps = stepsByTrajectory.get(id);
+    let previousStepStart;
+    for (const step of steps) {
+      const stepStart = parseTime(step.start_time);
+      if (stepStart !== undefined) {
+        if (previousStepStart !== undefined && stepStart < previousStepStart) {
+          pushFinding(findings, "chronology-inversion", tr.line);
+        }
+        previousStepStart = stepStart;
+      }
+    }
     if (num(tr.declaredStepCount) && tr.declaredStepCount !== steps.length) {
       pushFinding(findings, "step-count-mismatch", tr.line);
     }

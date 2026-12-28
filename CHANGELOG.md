@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2 (unreleased pre-release candidate)
+
+- Independent review follow-up (M8 + consumer no-filesystem blocker):
+  - Public `pi-durable-audit/schema` is fully filesystem-free: official ATIF v2.0 JSON Schemas are embedded as ESM constants (`modules/contract/atif-schema-embedded.mjs`, verified equal to vendored Apache-2.0 files); no `node:fs`/`node:path`/`node:url` imports or `readFileSync`; deleting the package's `atif-schema/` directory no longer affects decoding and cannot leak a raw ENOENT path.
+  - Chronology guarantee: encoder keeps ATIF `step.start_time` non-decreasing (orphan tool results become point-time system steps; out-of-order entry timestamps omit ATIF step times while raw facts remain in extension entries); decoder validates `chronology-inversion` (start>end on session/trajectory/step/action or backwards step start_time) and reports safe `chronology-inversion` findings. New synthetic fixtures `narrow-chronology-positive.atif.jsonl` / `narrow-chronology-negative.atif.jsonl` validated with official `atif validate --strict` (0 findings / chronology-inversion rejection).
+  - Tags: `v0.2.0` (a004203) and `v0.2.1` (b9306b9) remain immutable pre-acceptance candidates; `v0.2.2` is tagged only after independent re-review PASS.
+
 ## 0.2.1 (unreleased pre-release candidate)
 
 - Fixes from independent review and real-snapshot aggregate check:

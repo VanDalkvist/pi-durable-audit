@@ -20,6 +20,8 @@ const read = (name) => readFileSync(join(HERE, "fixtures", name), "utf8");
 const JSON_FIXTURE = JSON.parse(read("narrow-input.json"));
 const POSITIVE = read("narrow.atif.jsonl");
 const NEGATIVE = read("narrow-negative.atif.jsonl");
+const CHRONOLOGY_POSITIVE = read("narrow-chronology-positive.atif.jsonl");
+const CHRONOLOGY_NEGATIVE = read("narrow-chronology-negative.atif.jsonl");
 
 test("committed extension JSON Schema equals the Effect Schema generated document", () => {
   const committed = JSON.parse(readFileSync(join(HERE, "atif-extension.schema.json"), "utf8"));
@@ -111,4 +113,42 @@ test("malformed input returns safe findings, canonicalJson is key-order independ
   assert.equal(canonicalJson({ b: 1, a: [{ d: 2, c: 3 }] }), canonicalJson({ a: [{ c: 3, d: 2 }], b: 1 }));
   assert.throws(() => canonicalJson({ a: Number.NaN }), /non-finite/);
   assert.throws(() => canonicalJson({ a: "\ud800" }), /lone surrogate/);
+});
+
+test("official ATIF schemas are embedded (no filesystem access) and match vendored files", async () => {
+  const { readFileSync: readFs } = await import("node:fs");
+  const { dirname, join } = await import("node:path");
+  const { fileURLToPath } = await import("node:url");
+  const dir = join(dirname(fileURLToPath(import.meta.url)), "atif-schema");
+  const embedded = await import("./atif-schema-embedded.mjs");
+  assert.deepEqual(embedded.COMMON_DEFS_SCHEMA, JSON.parse(readFs(join(dir, "common-defs.schema.json"), "utf8")));
+  assert.deepEqual(embedded.CANONICAL_ACTIONS_SCHEMA, JSON.parse(readFs(join(dir, "canonical-actions.schema.json"), "utf8")));
+  assert.deepEqual(embedded.ATIF_RECORD_SCHEMA, JSON.parse(readFs(join(dir, "atif-record.schema.json"), "utf8")));
+  const indexSource = readFs(join(HERE, "index.mjs"), "utf8");
+  const extensionSource = readFs(join(HERE, "extension-schema.mjs"), "utf8");
+  for (const source of [indexSource, extensionSource]) {
+    assert.doesNotMatch(source, /node:fs|node:path|node:url|readFileSync|readFile\b|node:fs\/promises/u);
+  }
+});
+
+test("chronology: encoder keeps ATIF step starts non-decreasing; decoder rejects chronology-inversion", () => {
+  assert.deepEqual(validateAtifAuditDocument(CHRONOLOGY_POSITIVE), { ok: true });
+  const decoded = decodeAtifAuditDocument(CHRONOLOGY_POSITIVE);
+  assert.equal(decoded.ok, true);
+  const steps = decoded.document.atif.trajectories[0].steps;
+  // out-of-order user step and orphan tool-result keep raw facts in the extension but omit ATIF times
+  assert.equal(steps[2].start_time, undefined);
+  assert.equal(steps[3].start_time, undefined);
+  assert.equal(decoded.document.audit.threads[0].entries.find((e) => e.id === "3").timestamp, 500);
+  assert.equal(decoded.document.audit.threads[0].entries.find((e) => e.id === "4").durationMs, 400);
+  let previous = -1;
+  for (const step of steps) {
+    if (step.start_time === undefined) continue;
+    const ms = Date.parse(step.start_time);
+    assert.ok(ms >= previous, "step start_time must not move backwards");
+    previous = ms;
+  }
+  const negative = validateAtifAuditDocument(CHRONOLOGY_NEGATIVE);
+  assert.equal(negative.ok, false);
+  assert.ok(negative.findings.some((f) => f.code === "chronology-inversion"));
 });

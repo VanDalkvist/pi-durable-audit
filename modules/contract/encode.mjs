@@ -81,7 +81,10 @@ function convertEntryToStep(entry, toolResultsById, usedResults, actionIds, phas
     if (kind === "pi.assistant") {
       if (finite(entry.durationMs)) step.end_time = iso(entry.timestamp + entry.durationMs);
     } else if (kind === "pi.tool-result" && finite(entry.durationMs)) {
-      step.start_time = iso(entry.timestamp - entry.durationMs);
+      // Orphan tool results are emitted as point-time system steps; the raw result interval
+      // (timestamp-durationMs..timestamp) stays in extension EntryFacts so step start_time
+      // never moves backwards within a trajectory.
+      step.start_time = iso(entry.timestamp);
       step.end_time = iso(entry.timestamp);
     } else {
       step.end_time = step.start_time;
@@ -244,12 +247,35 @@ export function encodeAuditAtif(input, facts) {
     const usedResults = new Set();
     const actionIds = new Set();
     const steps = [];
+    let previousStepStartMs;
     for (let i = 0; i < thread.entries.length; i += 1) {
       const entry = thread.entries[i];
       if (entry.kind === "pi.tool-result" && toolResultsById.get(entry.toolCallId)?.entry.id === entry.id) {
         continue;
       }
       const step = convertEntryToStep(entry, toolResultsById, usedResults, actionIds, phaseByEntryIndex[i]);
+      // Keep ATIF step start_time non-decreasing for strict chronology validation. If the stored
+      // entry timestamp is earlier than the previous emitted step, omit ATIF times for this step
+      // (raw timestamps stay in the extension entries); never invent or clamp times.
+      const startMs = step.start_time === undefined ? undefined : Date.parse(step.start_time);
+      if (startMs !== undefined && Number.isFinite(startMs)) {
+        if (previousStepStartMs !== undefined && startMs < previousStepStartMs) {
+          delete step.start_time;
+          delete step.end_time;
+        } else {
+          previousStepStartMs = startMs;
+          const endMs = step.end_time === undefined ? undefined : Date.parse(step.end_time);
+          if (endMs !== undefined && Number.isFinite(endMs) && endMs < startMs) delete step.end_time;
+        }
+      }
+      if (Array.isArray(step.actions)) {
+        for (const action of step.actions) {
+          if (action.start_time === undefined || action.end_time === undefined) continue;
+          const aStart = Date.parse(action.start_time);
+          const aEnd = Date.parse(action.end_time);
+          if (Number.isFinite(aStart) && Number.isFinite(aEnd) && aStart > aEnd) delete action.start_time;
+        }
+      }
       steps.push(step);
     }
     steps.forEach((step, index) => { step.step_id = index + 1; });

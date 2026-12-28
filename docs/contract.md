@@ -1,6 +1,6 @@
 # Contract v1 — metadata-only ATIF v2.0 session audit
 
-Status: `pi-durable-audit` 0.2.1 pre-release. No old `arc-loop-audit.snapshot`/`projection` API is published as the new contract; no custom incompatible format is presented as ATIF.
+Status: `pi-durable-audit` 0.2.2 pre-release. No old `arc-loop-audit.snapshot`/`projection` API is published as the new contract; no custom incompatible format is presented as ATIF.
 
 ## 1. Public package interface
 
@@ -14,7 +14,7 @@ Package `pi-durable-audit` (ESM, Node >= 22.19.0, MIT):
 | `./reader` | `modules/reader/index.mjs` | Explicit frozen snapshot / public Harness reader (optional Pi peers). |
 | CLI | `modules/cli/bin.mjs` (`pi-durable-audit`) | `audit`, `validate`, `schema`. |
 
-`./schema` exports:
+The `./schema` module has **no filesystem, path or URL imports**: official ATIF schemas are embedded as ESM constants in `modules/contract/atif-schema-embedded.mjs` (verified equal to the vendored official files by tests), so it works in sandboxes without a readable package directory and never raises raw ENOENT path errors. `./schema` exports:
 
 - `ATIF_SCHEMA_VERSION = "ATIF-v2.0"`
 - `ATIF_AUDIT_EXTENSION_NAMESPACE = "https://github.com/VanDalkvist/pi-durable-audit/schema/audit/v1"`
@@ -28,7 +28,7 @@ Package `pi-durable-audit` (ESM, Node >= 22.19.0, MIT):
 ### Findings codes
 
 Framing/schema: `invalid-json`, `invalid-document-framing`, `schema-violation`.
-ATIF document rules: `invalid-meta-header`, `invalid-schema-version`, `invalid-record-type`, `session-after-trajectory`, `duplicate-record-id`, `duplicate-action-id`, `step-before-trajectory`, `non-contiguous-step-id`, `step-count-mismatch`, `missing-delta-parent`, `lineage-cycle`, `non-inclusive-tokens`, `cost-rollup-incomplete`, `cost-source-mismatch`.
+ATIF document rules: `invalid-meta-header`, `invalid-schema-version`, `invalid-record-type`, `session-after-trajectory`, `duplicate-record-id`, `duplicate-action-id`, `step-before-trajectory`, `non-contiguous-step-id`, `step-count-mismatch`, `missing-delta-parent`, `lineage-cycle`, `non-inclusive-tokens`, `cost-rollup-incomplete`, `cost-source-mismatch`, `chronology-inversion` (start_time > end_time on session/trajectory/step/action, or step start_time moving backwards within a trajectory).
 Audit extension: `audit-extension-missing`, `audit-extension-invalid`, `audit-extension-mismatch`.
 Findings are deduplicated, sorted, bounded (200) and carry only code/line.
 
@@ -59,7 +59,7 @@ Then for each thread (sorted by `thread_id`): one `trajectory` record followed b
 {"content":{"redactions":[{"strategy":"omitted","reason":"policy","code":"METADATA_ONLY_ALLOWLIST"}]}}
 ```
 
-(and `arguments`/`output` objects on actions). `Trajectory.agent = {"name":"unknown"}` because the metadata allowlist contains no agent/model identity (ATIF requires `name`).
+(and `arguments`/`output` objects on actions). ATIF step timestamps are emitted only while non-decreasing within a trajectory; an out-of-order entry timestamp or an orphan tool-result interval that would move `step.start_time` backwards omits ATIF step times for that step (raw timestamps/durations remain in extension `entries`), and orphan tool results are emitted as point-time system steps. `Trajectory.agent = {"name":"unknown"}` because the metadata allowlist contains no agent/model identity (ATIF requires `name`).
 
 ### ATIF metrics
 
@@ -151,7 +151,7 @@ Reader errors are `PiDurableReaderError` with safe `code` and optional original 
 
 ```sh
 npm pack --silent
-npm install --ignore-scripts ./pi-durable-audit-0.2.1.tgz
+npm install --ignore-scripts ./pi-durable-audit-0.2.2.tgz
 ```
 
 The tarball installs only `effect` and `ajv`; optional Pi peers are not installed and `import "pi-durable-audit/schema"` never imports `@earendil-works/*`. A consumer (for example Arc Loop Audit's report/adapter) depends on `pi-durable-audit` and calls `decodeAtifAuditDocument`; it defines no second field schema, no second metric engine and no ATIF reimplementation. Official ATIF v2.0 validation can additionally be run with the Python CLI `atif` 2.0.0.

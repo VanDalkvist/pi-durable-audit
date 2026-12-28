@@ -5,6 +5,8 @@ These files are synthetic only. No real database, session, prompt, path or secre
 - `narrow-input.json`: frozen internal metadata-only input (`NormalizedAuditInput`) with one thread `1` and two phases: task `[1000,1200]` and follow-up `[2000,2150]`.
 - `narrow.atif.jsonl`: metadata-only ATIF v2.0 `trajectories` document produced by:
   `readFrozenSnapshot`/`readHarnessSnapshot` -> `computeMetrics` -> `encodeAuditAtif` (for this fixture: `narrow-input.json` -> `computeMetrics` -> `encodeAuditAtif`).
+- `narrow-chronology-positive.atif.jsonl`: synthetic metadata-only document with an out-of-order input timestamp and an orphan tool-result; ATIF step times remain non-decreasing (affected steps omit ATIF times, raw timestamps stay in extension entries); official `atif validate --strict` -> 0 findings.
+- `narrow-chronology-negative.atif.jsonl`: same document mutated so step 3 `start_time` precedes step 2; public decoder and official strict CLI report `chronology-inversion`.
 - `narrow-negative.atif.jsonl`: deterministic negative control derived from the positive document with three defects:
   1. unknown field on line-1 `meta` (with a canary value that must not be echoed),
   2. `step.metrics.input_tokens = 1` while `cache_read_tokens + cache_write_tokens = 3` (non-inclusive token accounting),

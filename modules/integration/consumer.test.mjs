@@ -17,7 +17,7 @@ test("packed archive is allowlisted, installs in a clean consumer without Pi pee
     });
     assert.equal(pack.status, 0, pack.stderr);
     const tgz = pack.stdout.trim().split("\n").at(-1);
-    assert.match(tgz, /^pi-durable-audit-0\.2\.1\.tgz$/u);
+    assert.match(tgz, /^pi-durable-audit-0\.2\.2\.tgz$/u);
     const archive = join(work, tgz);
     // package allowlist: no tests, fixtures, research or lockfiles in the archive
     const listing = spawnSync("tar", ["-tzf", archive], { encoding: "utf8" });
@@ -76,6 +76,9 @@ test("packed archive is allowlisted, installs in a clean consumer without Pi pee
         canaryEcho: JSON.stringify(bad).includes("CANARY"),
       }));
     `;
+    // Pure decoder: removing the vendored official schema directory must not affect import/validation (no FS reads).
+    const { rmSync } = await import("node:fs");
+    rmSync(join(consumer, "node_modules", "pi-durable-audit", "modules", "contract", "atif-schema"), { recursive: true, force: true });
     const run = spawnSync(process.execPath, ["--input-type=module", "-e", script], { cwd: consumer, encoding: "utf8" });
     assert.equal(run.status, 0, run.stderr);
     const result = JSON.parse(run.stdout);

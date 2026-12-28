@@ -1,6 +1,6 @@
 {
   "name": "pi-durable-audit",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Standalone Pi Durable session-audit plugin producing metadata-only ATIF v2.0 trajectories with deterministic metrics, provenance, coverage and phase boundaries.",
   "license": "MIT",
   "type": "module",
@@ -54,6 +54,7 @@
     "modules/contract/encode.mjs",
     "modules/contract/extension-schema.mjs",
     "modules/contract/atif-extension.schema.json",
+    "modules/contract/atif-schema-embedded.mjs",
     "modules/contract/atif-schema/**",
     "modules/reader/index.mjs",
     "modules/reader/src/**",
