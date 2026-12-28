@@ -6,6 +6,8 @@
 // It never decodes Pi data, never validates the public document and never
 // serializes a second portable format.
 
+import { NESTED_METHODS, summarizeNested } from "./nested.mjs";
+
 export const MAX_PHASES_PER_THREAD = 32;
 
 export const PHASE_METHOD = "input-to-first-final-stop-v1";
@@ -18,8 +20,8 @@ export const METRIC_METHODS = Object.freeze({
   toolPairs: "join-by-tool-call-id-v1",
   toolResultErrors: "count-errored-results-v1",
   toolResultErrorsUnknown: "count-unknown-error-results-v1",
-  nestedCalls: "sum-nested-count-v1",
-  nestedIncomplete: "count-incomplete-nested-v1",
+  nestedCalls: NESTED_METHODS.callCount,
+  nestedIncomplete: NESTED_METHODS.incompleteCount,
   usagePresent: "classify-assistant-usage-v1",
   usagePlaceholder: "error-placeholder-rule-v1",
   tokens: "sum-stored-usage-v1",
@@ -615,14 +617,8 @@ function computeScopeFacts(scope, domains, entries, tasks, ledger, options) {
     ),
   );
 
-  const nestedResults = toolResults.filter(
-    (entry) => entry.nested && entry.nested.present === true,
-  );
-  let nestedCalls = 0;
-  for (const entry of nestedResults) {
-    if (isFiniteNumber(entry.nested.count)) nestedCalls += entry.nested.count;
-  }
-  const nestedIncomplete = nestedResults.filter((entry) => entry.nested.complete === false).length;
+  const { callCount: nestedCalls, incompleteCount: nestedIncomplete } =
+    summarizeNested(toolResults);
   facts.push(
     countFact(
       scope,
