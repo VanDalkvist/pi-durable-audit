@@ -17,7 +17,7 @@ test("packed archive is allowlisted, installs in a clean consumer without Pi pee
     });
     assert.equal(pack.status, 0, pack.stderr);
     const tgz = pack.stdout.trim().split("\n").at(-1);
-    assert.match(tgz, /^pi-durable-audit-0\.3\.0\.tgz$/u);
+    assert.match(tgz, /^pi-durable-audit-0\.3\.1\.tgz$/u);
     const archive = join(work, tgz);
     // package allowlist: no tests, fixtures, research or lockfiles in the archive
     const listing = spawnSync("tar", ["-tzf", archive], { encoding: "utf8" });
@@ -30,6 +30,8 @@ test("packed archive is allowlisted, installs in a clean consumer without Pi pee
     assert.ok(entries.includes("modules/contract/atif-schema/LICENSE"));
     assert.ok(entries.includes("modules/reader/index.mjs"));
     assert.ok(entries.includes("modules/metrics/index.mjs"));
+    assert.ok(entries.includes("modules/metrics/nested.mjs"));
+    assert.ok(entries.includes("modules/metrics/phases.mjs"));
     assert.ok(entries.includes("modules/extension/index.mjs"));
     assert.ok(entries.includes("modules/cli/bin.mjs"));
     for (const name of entries) {
@@ -52,6 +54,46 @@ test("packed archive is allowlisted, installs in a clean consumer without Pi pee
     assert.equal(existsSync(join(consumer, "node_modules", "@earendil-works")), false, "Pi packages must not be installed");
     assert.equal(existsSync(join(consumer, "node_modules", "effect")), true);
     assert.equal(existsSync(join(consumer, "node_modules", "ajv")), true);
+
+    // Every relative import in the installed package must resolve: catches omitted package files.
+    const installedRoot = join(consumer, "node_modules", "pi-durable-audit");
+    const installedModules = [];
+    const collectModules = (dir) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) collectModules(full);
+        else if (entry.name.endsWith(".mjs")) installedModules.push(full);
+      }
+    };
+    collectModules(join(installedRoot, "modules"));
+    assert.ok(installedModules.some((file) => file.endsWith(join("modules", "metrics", "nested.mjs"))));
+    assert.ok(installedModules.some((file) => file.endsWith(join("modules", "metrics", "phases.mjs"))));
+    for (const file of installedModules) {
+      const source = readFileSync(file, "utf8");
+      const specifiers = [...source.matchAll(/(?:from\s+|import\s*\(\s*)["'](\.{1,2}\/[^"']+)["']/gu)].map((m) => m[1]);
+      for (const specifier of specifiers) {
+        assert.equal(
+          existsSync(join(dirname(file), specifier)),
+          true,
+          `missing relative import ${specifier} from ${file}`,
+        );
+      }
+    }
+    // Installed CLI works without Pi peers; direct pure metrics import loads nested/phases modules.
+    const cliRun = spawnSync(process.execPath, [join(installedRoot, "modules", "cli", "bin.mjs"), "--version"], {
+      cwd: consumer, encoding: "utf8",
+    });
+    assert.equal(cliRun.status, 0, cliRun.stderr);
+    assert.equal(cliRun.stdout.trim(), "0.3.1");
+    const metricsRun = spawnSync(
+      process.execPath,
+      ["--input-type=module", "-e",
+        `import { pathToFileURL } from "node:url"; const m = await import(pathToFileURL("./node_modules/pi-durable-audit/modules/metrics/index.mjs").href); console.log(typeof m.computeMetrics);`],
+      { cwd: consumer, encoding: "utf8" },
+    );
+    assert.equal(metricsRun.status, 0, metricsRun.stderr);
+    assert.equal(metricsRun.stdout.trim(), "function");
+
     const script = `
       import { readFileSync } from "node:fs";
       import {

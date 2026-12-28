@@ -288,8 +288,12 @@ function mergeDomain(pages, threadId, domain) {
 /**
  * Pure deterministic composition of an ordered page chain from readFrozenSnapshot/readHarnessSnapshot
  * paging. Reconstructs full ordered entries/tasks without duplicates, takes the cumulative ledger
- * once (never sums it per page), validates continuation chain/source identity/coverage and returns
- * a NormalizedAuditInput that computeMetrics/encodeAuditAtif can audit as one complete reference.
+ * once (never sums it per page), validates continuation chain/source identity/paging metadata/coverage
+ * and returns a NormalizedAuditInput for computeMetrics/reference comparison.
+ *
+ * Note: a merged chain can exceed the public ATIF extension per-thread caps (500 entries / 512 tasks).
+ * The paged chain itself is the ATIF transfer; encodeAuditAtif(merged, facts) is only valid when every
+ * merged thread is within those caps and otherwise throws ATIF_EXTENSION_LIMIT_EXCEEDED.
  */
 export function mergePagedInputs(pages) {
   if (!Array.isArray(pages) || pages.length === 0) throw mergeError("INVALID_PAGED_INPUT");
@@ -299,22 +303,33 @@ export function mergePagedInputs(pages) {
   const threadIds = first.threads.map((thread) => thread.id);
   const sourceId = first.source?.inputSha256 ?? null;
   const sourceKind = first.source?.kind;
+  if (first.paging.version !== 1 || first.paging.ledgerPolicy !== "once-first-page") {
+    throw mergeError("INVALID_PAGED_INPUT");
+  }
+  if ((first.paging.sourceId ?? null) !== sourceId) throw mergeError("SOURCE_MISMATCH");
   for (let i = 0; i < pages.length; i += 1) {
     const page = pages[i];
     if (page?.formatVersion !== 1 || page.paging === undefined) throw mergeError("INVALID_PAGED_INPUT");
+    if (page.paging.version !== 1 || page.paging.ledgerPolicy !== "once-first-page") {
+      throw mergeError("INVALID_PAGED_INPUT");
+    }
+    if (typeof page.paging.complete !== "boolean" || page.paging.complete !== (page.paging.continuation === null)) {
+      throw mergeError("INVALID_PAGED_INPUT");
+    }
     if ((page.source?.inputSha256 ?? null) !== sourceId || page.source?.kind !== sourceKind) {
       throw mergeError("SOURCE_MISMATCH");
     }
+    if ((page.paging.sourceId ?? null) !== sourceId) throw mergeError("SOURCE_MISMATCH");
     if (!Array.isArray(page.threads) || page.threads.length !== threadIds.length) throw mergeError("PAGE_CHAIN_MISMATCH");
     for (let t = 0; t < threadIds.length; t += 1) {
       if (page.threads[t]?.id !== threadIds[t] || page.threads[t]?.window === undefined) {
         throw mergeError("PAGE_CHAIN_MISMATCH");
       }
+      if (typeof page.threads[t].window.ledger?.included !== "boolean") {
+        throw mergeError("INVALID_PAGED_INPUT");
+      }
     }
     if (i < pages.length - 1 && page.paging.continuation === null) throw mergeError("PAGE_CHAIN_MISMATCH");
-  }
-  if (pages.at(-1).paging.complete !== (pages.at(-1).paging.continuation === null)) {
-    throw mergeError("INVALID_PAGED_INPUT");
   }
   const issues = new Set();
   for (const page of pages) for (const issue of page.issues ?? []) issues.add(issue.code);
@@ -324,32 +339,39 @@ export function mergePagedInputs(pages) {
     const id = threadIds[t];
     const entries = mergeDomain(pages, id, "entries");
     const tasks = mergeDomain(pages, id, "tasks");
+    const base = pages[0].threads[t];
     let ledger = null;
     let ledgerIncluded = false;
-    for (const page of pages) {
-      const thread = page.threads.find((item) => item.id === id);
-      if (thread.window.ledger.included) {
-        if (ledgerIncluded) throw mergeError("LEDGER_DUPLICATE");
-        ledgerIncluded = true;
-        ledger = thread.ledger;
-        ledgerThreadId = id;
-      }
+    const includedIndexes = [];
+    for (let i = 0; i < pages.length; i += 1) {
+      const thread = pages[i].threads.find((item) => item.id === id);
+      if (typeof thread.window.ledger?.included !== "boolean" || thread.window.ledger.included !== true) continue;
+      if (typeof thread.window.ledger?.included !== "boolean") throw mergeError("INVALID_PAGED_INPUT");
+      includedIndexes.push(i);
     }
-    const base = pages[0].threads[t];
+    if (includedIndexes.length > 1) throw mergeError("LEDGER_DUPLICATE");
+    if (base.present) {
+      if (includedIndexes.length === 0) throw mergeError("LEDGER_MISSING");
+      if (includedIndexes[0] !== 0) throw mergeError("INVALID_PAGED_INPUT");
+      ledger = pages[0].threads.find((item) => item.id === id).ledger;
+      ledgerIncluded = true;
+      ledgerThreadId = id;
+    } else if (includedIndexes.length > 0) {
+      throw mergeError("INVALID_PAGED_INPUT");
+    }
     const unknownKind = pages.some((page) => page.threads[t].truncation?.unknownKind === true);
     const entriesFields = pages.some((page) => page.threads[t].truncation?.entriesFields === true);
+    const tasksFields = pages.some((page) => page.threads[t].truncation?.tasksFields === true);
     const ledgerInvalid = pages.some((page) => page.threads[t].truncation?.ledger === true);
-    const hasFieldsIssue = issues.has("ENTRY_FIELDS_TRUNCATED");
     const truncation = {
       entries: base.present ? !entries.window.threadComplete : false,
       entriesFields,
       unknownKind,
-      tasks: base.present ? (!tasks.window.threadComplete || hasFieldsIssue) : false,
+      tasks: base.present ? (!tasks.window.threadComplete || tasksFields) : false,
+      ...(tasksFields ? { tasksFields: true } : {}),
       ledger: ledgerInvalid,
     };
-    const partial = Object.values(truncation).some(Boolean)
-      || hasFieldsIssue || unknownKind || ledgerInvalid || issues.has("LEDGER_INVALID") || issues.has("LEDGER_TRUNCATED")
-      || issues.has("ALLOWED_THREAD_NOT_FOUND");
+    const partial = Object.values(truncation).some(Boolean);
     const completeness = !base.present ? "unknown" : (partial ? "partial" : "complete");
     mergedThreads.push({
       id,

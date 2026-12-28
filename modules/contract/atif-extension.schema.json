@@ -562,6 +562,9 @@
         "tasks": {
           "type": "boolean"
         },
+        "tasksFields": {
+          "type": "boolean"
+        },
         "ledger": {
           "type": "boolean"
         }

@@ -1,6 +1,7 @@
 import {
   ATIF_AUDIT_EXTENSION_NAMESPACE,
   ATIF_SCHEMA_VERSION,
+  MAX_BOUNDS,
 } from "./extension-schema.mjs";
 import { canonicalJson } from "./index.mjs";
 
@@ -184,6 +185,19 @@ function computeAtifFinalMetrics(steps, startMs, endMs) {
  * "trajectories" NDJSON document. Pure and deterministic; no clock/random/IO.
  */
 export function encodeAuditAtif(input, facts) {
+  // A merged paging chain may legitimately exceed the per-thread ATIF extension caps for
+  // metrics/reference comparison; the paged chain is the ATIF transfer. Never emit an
+  // extension document that our own schema/decoder would reject.
+  for (const thread of input.threads ?? []) {
+    if (
+      (thread.entries?.length ?? 0) > MAX_BOUNDS.maxEntriesPerThread ||
+      (thread.tasks?.length ?? 0) > MAX_BOUNDS.maxTasksPerThread
+    ) {
+      const error = new Error("ATIF_EXTENSION_LIMIT_EXCEEDED");
+      error.code = "ATIF_EXTENSION_LIMIT_EXCEEDED";
+      throw error;
+    }
+  }
   const factsByThread = new Map(facts.threads.map((t) => [t.id, t]));
   const metrics = Array.isArray(facts.metrics) ? facts.metrics : [];
   const totalMetrics = metrics.filter((cell) => cell.scope?.type === "total");

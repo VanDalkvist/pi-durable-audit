@@ -137,6 +137,7 @@ export async function readThreadsFromHarness(harness, context, normalized, Usage
       entriesFields: fieldsTruncated,
       unknownKind: entryResult.unknownKind,
       tasks: item.tasksTruncated || tasksFieldsTruncated,
+      ...(tasksFieldsTruncated ? { tasksFields: true } : {}),
       ledger: ledgerProjection.invalid || ledgerProjection.truncated,
     };
 
@@ -418,6 +419,7 @@ export async function readThreadsFromHarnessPaged(harness, context, normalized, 
       entriesFields: fieldsTruncated,
       unknownKind: entryResult.unknownKind,
       tasks: !fullTasks || tasksFieldsTruncated,
+      ...(tasksFieldsTruncated ? { tasksFields: true } : {}),
       ledger: includeLedger && (ledgerInvalid || ledgerTruncated),
     };
     if (entryResult.unknownKind) issues.push(ISSUE_CODES.UNKNOWN_ENTRY_KIND);

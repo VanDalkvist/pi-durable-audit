@@ -2,7 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { makeTempDir, buildPagingSnapshot, buildSyntheticWorkerSnapshot, removeTempDir } from "./helpers.mjs";
+import {
+  makeTempDir,
+  buildPagingSnapshot,
+  buildMultiThreadPagingSnapshot,
+  buildMixedFieldTruncationSnapshot,
+  buildSyntheticWorkerSnapshot,
+  removeTempDir,
+} from "./helpers.mjs";
 import { readFrozenSnapshot, mergePagedInputs, PiDurableReaderError } from "../reader/index.mjs";
 import { computeMetrics } from "../metrics/index.mjs";
 import { canonicalJson, validateAtifAuditDocument, decodeAtifAuditDocument } from "../contract/index.mjs";
@@ -218,6 +225,162 @@ test("bounded paging entries/tasks: multi-page coverage, continuation, source id
       assert.equal(decodedPage.document.audit.threads[0].window.ledger.included, page.threads[0].window.ledger.included);
       assert.equal(decodedPage.document.audit.threads[0].window.entries.observed, page.threads[0].window.entries.observed);
     }
+
+    // P4: merged over-cap reference input must not be promised as a single ATIF document.
+    assert.throws(
+      () => encodeAuditAtif(merged, facts),
+      (error) => error.code === "ATIF_EXTENSION_LIMIT_EXCEEDED"
+        && error.message === "ATIF_EXTENSION_LIMIT_EXCEEDED"
+        && !error.message.includes("1200"),
+    );
+
+    // P2: merge rejects missing ledger and invalid paging metadata/version/sourceId safely.
+    const clone = (value) => JSON.parse(JSON.stringify(value));
+    const expectMergeError = (pages, code) => assert.throws(
+      () => mergePagedInputs(pages),
+      (error) => error.name === "PagingMergeError" && error.code === code,
+    );
+    let badPages = [clone(page1), clone(page2), clone(page3)];
+    badPages[0].paging.version = 2;
+    expectMergeError(badPages, "INVALID_PAGED_INPUT");
+    badPages = [clone(page1), clone(page2), clone(page3)];
+    badPages[0].paging.sourceId = "0".repeat(64);
+    expectMergeError(badPages, "SOURCE_MISMATCH");
+    badPages = [clone(page1), clone(page2), clone(page3)];
+    badPages[0].threads[0].window.ledger.included = false;
+    badPages[0].threads[0].ledger = null;
+    expectMergeError(badPages, "LEDGER_MISSING");
+    badPages = [clone(page1), clone(page2), clone(page3)];
+    badPages[1].threads[0].window.ledger.included = true;
+    expectMergeError(badPages, "LEDGER_DUPLICATE");
+    badPages = [clone(page1), clone(page2), clone(page3)];
+    badPages[1].paging.complete = true;
+    expectMergeError(badPages, "INVALID_PAGED_INPUT");
+  } finally {
+    await removeTempDir(dir);
+  }
+});
+
+
+test("multi-thread bounded paging: two threads >500 entries and >512 tasks reconstruct losslessly per thread", async () => {
+  const dir = await makeTempDir();
+  try {
+    const fixture = await buildMultiThreadPagingSnapshot(dir);
+    const beforeHash = fileHash(fixture.dbPath);
+    const roles = Object.fromEntries(fixture.threadIds.map((id, index) => [id, index === 0 ? "main" : "worker"]));
+    const options = {
+      snapshotPath: fixture.dbPath,
+      allow: { threadIds: fixture.threadIds, roles },
+      limits: { maxThreads: 2, maxEntriesPerThread: 500, maxTasksPerThread: 512 },
+      paging: {},
+    };
+    const pages = await readAllPages(options);
+    assert.equal(pages.length, 3);
+    assert.equal(fileHash(fixture.dbPath), beforeHash);
+    for (const page of pages) {
+      assert.equal(page.source.inputSha256, beforeHash);
+      assert.equal(page.threads.length, 2);
+      for (const thread of page.threads) {
+        assert.equal(thread.window.ledger.included, page === pages[0]);
+        assert.equal(thread.ledger !== null, page === pages[0]);
+      }
+      assert.equal(validateAtifAuditDocument(encodeAuditAtif(page, computeMetrics(page))).ok, true);
+    }
+    assert.deepEqual(
+      pages[0].threads.map((thread) => [thread.entries.length, thread.tasks.length]),
+      [[500, 512], [500, 512]],
+    );
+    assert.deepEqual(
+      pages[1].threads.map((thread) => [thread.entries.length, thread.tasks.length]),
+      [[500, 188], [100, 8]],
+    );
+    assert.deepEqual(
+      pages[2].threads.map((thread) => [thread.entries.length, thread.tasks.length]),
+      [[200, 0], [0, 0]],
+    );
+    assert.equal(pages[2].paging.continuation, null);
+    assert.equal(pages[2].paging.complete, true);
+
+    const merged = mergePagedInputs(pages);
+    assert.equal(merged.status, "ok");
+    assert.deepEqual(merged.issues, []);
+    for (const thread of merged.threads) {
+      assert.equal(thread.completeness, "complete");
+      assert.equal(thread.entries.length, fixture.entriesById[thread.id]);
+      assert.equal(thread.tasks.length, fixture.tasksById[thread.id]);
+      assert.deepEqual(thread.entries.map((entry) => entry.id), fixture.idsByThread[thread.id]);
+      assert.equal(new Set(thread.tasks.map((task) => task.id)).size, fixture.tasksById[thread.id]);
+      assert.equal(thread.window.entries.threadComplete, true);
+      assert.equal(thread.window.tasks.threadComplete, true);
+      assert.equal(thread.window.entries.observed, fixture.entriesById[thread.id]);
+      assert.equal(thread.window.tasks.observed, fixture.tasksById[thread.id]);
+    }
+    const facts = computeMetrics(merged);
+    for (const [index, id] of fixture.threadIds.entries()) {
+      assert.equal(metric(facts.metrics, `thread:${id}:entries.total`).value, fixture.entriesById[id]);
+      assert.equal(metric(facts.metrics, `thread:${id}:entries.total`).state, "observed");
+      assert.equal(metric(facts.metrics, `thread:${id}:tasks.total`).value, fixture.tasksById[id]);
+      assert.equal(metric(facts.metrics, `thread:${id}:tasks.total`).state, "observed");
+      assert.equal(metric(facts.metrics, `thread:${id}:ledger.present`).value, true);
+    }
+    assert.equal(metric(facts.metrics, "total:entries.total").value, 1800);
+    assert.equal(metric(facts.metrics, "total:tasks.total").value, 1220);
+    assert.equal(fileHash(fixture.dbPath), beforeHash);
+  } finally {
+    await removeTempDir(dir);
+  }
+});
+
+test("paged merge preserves per-thread/domain field truncation without tainting clean threads", async () => {
+  const dir = await makeTempDir();
+  try {
+    const fixture = await buildMixedFieldTruncationSnapshot(dir);
+    const options = {
+      snapshotPath: fixture.dbPath,
+      allow: {
+        threadIds: fixture.threadIds,
+        roles: { [fixture.mainId]: "main", [fixture.forkId]: "worker" },
+      },
+      limits: { maxThreads: 2, maxEntriesPerThread: 500, maxTasksPerThread: 512 },
+    };
+    const nonPaged = await readFrozenSnapshot(options);
+    const page = await readFrozenSnapshot({ ...options, paging: {} });
+    assert.equal(page.paging.complete, true);
+    const merged = mergePagedInputs([page]);
+
+    const findThread = (input, id) => input.threads.find((thread) => thread.id === id);
+    const mainNonPaged = findThread(nonPaged, fixture.mainId);
+    const forkNonPaged = findThread(nonPaged, fixture.forkId);
+    const mainMerged = findThread(merged, fixture.mainId);
+    const forkMerged = findThread(merged, fixture.forkId);
+    assert.deepEqual(mainNonPaged.truncation, {
+      entries: false, entriesFields: true, unknownKind: false, tasks: false, ledger: false,
+    });
+    assert.deepEqual(forkNonPaged.truncation, {
+      entries: false, entriesFields: false, unknownKind: false, tasks: false, ledger: false,
+    });
+    assert.deepEqual(mainMerged.truncation, mainNonPaged.truncation);
+    assert.deepEqual(forkMerged.truncation, forkNonPaged.truncation);
+    assert.equal(mainMerged.completeness, "partial");
+    assert.equal(forkMerged.completeness, "complete");
+    assert.equal(nonPaged.issues.some((issue) => issue.code === "ENTRY_FIELDS_TRUNCATED"), true);
+    assert.equal(merged.issues.some((issue) => issue.code === "ENTRY_FIELDS_TRUNCATED"), true);
+
+    const nonPagedFacts = computeMetrics(nonPaged);
+    const mergedFacts = computeMetrics(merged);
+    for (const id of fixture.threadIds) {
+      assert.equal(metric(mergedFacts.metrics, `thread:${id}:tasks.total`).state, "observed");
+      assert.equal(
+        metric(mergedFacts.metrics, `thread:${id}:tasks.total`).value,
+        metric(nonPagedFacts.metrics, `thread:${id}:tasks.total`).value,
+      );
+      assert.equal(
+        metric(mergedFacts.metrics, `thread:${id}:entries.total`).state,
+        id === fixture.mainId ? "partial" : "observed",
+      );
+    }
+    assert.equal(metric(mergedFacts.metrics, `thread:${fixture.forkId}:tasks.total`).value, 1);
+    assert.equal(metric(mergedFacts.metrics, `thread:${fixture.forkId}:tasks.total`).coverage.observed, 1);
   } finally {
     await removeTempDir(dir);
   }

@@ -264,6 +264,7 @@ test("out-of-range timestamp 1e20 and fractional timestamps become null + partia
       entriesFields: true,
       unknownKind: false,
       tasks: true,
+      tasksFields: true,
       ledger: false,
     });
     const user = main.entries.find((entry) => entry.id === fixture.entryIds.user);

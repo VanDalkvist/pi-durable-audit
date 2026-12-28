@@ -225,3 +225,147 @@ export async function buildPagingSnapshot(dir, { entries = 1200, tasks = 1100, n
     try { await db.close(); } catch {}
   }
 }
+
+/**
+ * Synthetic multi-thread paging fixture: two independent conversations with >500 entries and
+ * >512 tasks total (thread A 1200 entries/700 tasks, thread B 600 entries/520 tasks), public APIs only.
+ */
+export async function buildMultiThreadPagingSnapshot(
+  dir,
+  { entriesA = 1200, tasksA = 700, entriesB = 600, tasksB = 520, name = "paging-multi.sqlite" } = {},
+) {
+  const dbPath = join(dir, name);
+  const db = await openNodeSqliteDatabase(dbPath);
+  const store = await openStore(sqliteBackend(db), BACKGROUND_CONTEXT, { outbox: false });
+  const storage = await StoreStorage.open(store, "pi.harness.durable", BACKGROUND_CONTEXT);
+  const harness = await Harness.open(storage, { models: createModels(), registry: createRegistry() }, BACKGROUND_CONTEXT);
+  try {
+    const root = await harness.root(BACKGROUND_CONTEXT);
+    const second = await harness.commit(
+      (tx) => tx.createConversation({ ownership: { kind: "ownerless" } }),
+      BACKGROUND_CONTEXT,
+    );
+    const buildSpecs = (count, baseTs) => {
+      const specs = [{
+        kind: "pi.harness.input",
+        model: [{ role: "user", content: [{ type: "text", text: CANARIES.userText }], timestamp: baseTs }],
+        data: { author: { kind: "person", name: "synthetic" } },
+      }];
+      for (let i = 1; i < count - 1; i += 1) {
+        specs.push({
+          kind: "pi.user",
+          model: [{ role: "user", content: [{ type: "text", text: CANARIES.userText }], timestamp: baseTs + i * 10 }],
+        });
+      }
+      specs.push({
+        kind: "pi.assistant",
+        model: [assistantMessage([{ type: "text", text: CANARIES.assistantText }], {
+          stopReason: "stop", usage: SYNTHETIC_USAGE_2, timestamp: baseTs + (count - 1) * 10, durationMs: 10,
+        })],
+      });
+      return specs;
+    };
+    const appendSpecs = async (conversationId, specs) => {
+      const ids = [];
+      for (let offset = 0; offset < specs.length; offset += 200) {
+        const chunk = specs.slice(offset, offset + 200);
+        await harness.commit(async (tx) => {
+          for (const spec of chunk) {
+            const entry = await tx.appendEntry(conversationId, spec);
+            ids.push(String(entry.id));
+          }
+          if (offset === 0) await recordUsage(tx, conversationId, "models", "synthetic/synthetic-model", SYNTHETIC_USAGE_2);
+          return null;
+        }, BACKGROUND_CONTEXT);
+      }
+      return ids;
+    };
+    const specsA = buildSpecs(entriesA, 1766900000000);
+    const specsB = buildSpecs(entriesB, 1766901000000);
+    if (specsA.length !== entriesA || specsB.length !== entriesB) throw new Error("multi-thread paging fixture count mismatch");
+    const idsA = await appendSpecs(root.id, specsA);
+    const idsB = await appendSpecs(second.id, specsB);
+    addSyntheticTasks(dbPath, { [String(root.id)]: tasksA, [String(second.id)]: tasksB }, 20000);
+    return {
+      dbPath,
+      threadIds: [String(root.id), String(second.id)],
+      idsByThread: { [String(root.id)]: idsA, [String(second.id)]: idsB },
+      entriesById: { [String(root.id)]: entriesA, [String(second.id)]: entriesB },
+      tasksById: { [String(root.id)]: tasksA, [String(second.id)]: tasksB },
+    };
+  } finally {
+    try { await harness.close(BACKGROUND_CONTEXT); } catch {}
+    try { await store.close(BACKGROUND_CONTEXT); } catch {}
+    try { await db.close(); } catch {}
+  }
+}
+
+/**
+ * Synthetic mixed field-truncation fixture: main thread has one fractional usage input (entry fields
+ * truncated) while a clean fork has no field truncation; tasks exist on both threads.
+ */
+export async function buildMixedFieldTruncationSnapshot(dir, { name = "mixed-truncation.sqlite" } = {}) {
+  const dbPath = join(dir, name);
+  const db = await openNodeSqliteDatabase(dbPath);
+  const store = await openStore(sqliteBackend(db), BACKGROUND_CONTEXT, { outbox: false });
+  const storage = await StoreStorage.open(store, "pi.harness.durable", BACKGROUND_CONTEXT);
+  const harness = await Harness.open(storage, { models: createModels(), registry: createRegistry() }, BACKGROUND_CONTEXT);
+  try {
+    const root = await harness.root(BACKGROUND_CONTEXT);
+    const input1 = await harness.commit(
+      (tx) => tx.appendEntry(root.id, {
+        kind: "pi.harness.input",
+        model: [{ role: "user", content: [{ type: "text", text: CANARIES.userText }], timestamp: 1766900001000 }],
+        data: { author: { kind: "person", name: "synthetic" } },
+      }),
+      BACKGROUND_CONTEXT,
+    );
+    const assistant1 = await harness.commit(
+      (tx) => tx.appendEntry(root.id, {
+        kind: "pi.assistant",
+        model: [assistantMessage([{ type: "text", text: CANARIES.assistantText }], {
+          stopReason: "toolUse", usage: SYNTHETIC_USAGE_1, timestamp: 1766900001100, durationMs: 100,
+        })],
+      }),
+      BACKGROUND_CONTEXT,
+    );
+    const fork = await harness.commit(
+      (tx) => tx.forkConversation(root.id, assistant1.id, { ownership: { kind: "ownerless" } }),
+      BACKGROUND_CONTEXT,
+    );
+    await harness.commit(async (tx) => {
+      await tx.appendEntry(fork.id, {
+        kind: "pi.user",
+        model: [{ role: "user", content: [{ type: "text", text: CANARIES.followUp }], timestamp: 1766900002000 }],
+      });
+      await tx.appendEntry(fork.id, {
+        kind: "pi.assistant",
+        model: [assistantMessage([{ type: "text", text: CANARIES.assistantText }], {
+          stopReason: "stop", usage: SYNTHETIC_USAGE_2, timestamp: 1766900002100, durationMs: 10,
+        })],
+      });
+      const fractional = { ...SYNTHETIC_USAGE_1, input: 1.5 };
+      await tx.appendEntry(root.id, {
+        kind: "pi.assistant",
+        model: [assistantMessage([{ type: "text", text: CANARIES.assistantText }], {
+          stopReason: "stop", usage: fractional, timestamp: 1766900001200, durationMs: 10,
+        })],
+      });
+      await recordUsage(tx, root.id, "models", "synthetic/synthetic-model", SYNTHETIC_USAGE_1);
+      await recordUsage(tx, fork.id, "models", "synthetic/synthetic-model", SYNTHETIC_USAGE_2);
+      return null;
+    }, BACKGROUND_CONTEXT);
+    addSyntheticTasks(dbPath, { [String(root.id)]: 2, [String(fork.id)]: 1 }, 30000);
+    return {
+      dbPath,
+      mainId: String(root.id),
+      forkId: String(fork.id),
+      threadIds: [String(root.id), String(fork.id)],
+      ids: { input1: String(input1.id), assistant1: String(assistant1.id) },
+    };
+  } finally {
+    try { await harness.close(BACKGROUND_CONTEXT); } catch {}
+    try { await store.close(BACKGROUND_CONTEXT); } catch {}
+    try { await db.close(); } catch {}
+  }
+}

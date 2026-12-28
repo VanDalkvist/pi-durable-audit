@@ -245,6 +245,7 @@ test("manual task flags, invalid task status and invalid parent ids stay safe an
       entriesFields: false,
       unknownKind: false,
       tasks: true,
+      tasksFields: true,
       ledger: false,
     });
     assert.deepEqual(fork.truncation, {
@@ -313,6 +314,7 @@ test("negative timestamps, usage numbers, task times and ledger values become nu
       entriesFields: true,
       unknownKind: false,
       tasks: true,
+      tasksFields: true,
       ledger: true,
     });
 

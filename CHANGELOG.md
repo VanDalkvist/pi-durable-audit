@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.1 (unreleased pre-release candidate; tag v0.3.0 stays at cc55a6d)
+
+Independent review follow-up for 0.3.0 (ten findings fixed/reconciled; no tag moved):
+
+- **B1 blocker (package/tar):** `package.json` `files` now includes `modules/metrics/nested.mjs` and `modules/metrics/phases.mjs`; the installed tarball CLI (`--version`) and direct metrics import work without Pi peers. Clean-consumer test now statically checks every relative import in the installed package, runs the installed CLI, and imports the pure metrics module.
+- **P1 (paging merge cross-thread/domain):** reader truncation exposes optional additive `tasksFields: true` separately from `entriesFields`; `mergePagedInputs` uses only per-thread flags/coverage for `entriesFields`, `tasksFields`, `tasks`, ledger and completeness, so a main-thread field truncation never marks clean fork threads or tasks partial; regression control added.
+- **P2 (merge validation):** `mergePagedInputs` now validates `paging.version`, `ledgerPolicy`, `complete`/`continuation` consistency, `paging.sourceId` vs `source.inputSha256`, requires ledger included exactly once on page 1 for present threads (`LEDGER_MISSING` for none, `LEDGER_DUPLICATE` for duplicates, `INVALID_PAGED_INPUT` for wrong page/absent thread), documented in contract/README.
+- **P4 (merged over-cap encoding):** merged paging reference inputs can exceed ATIF extension caps; `encodeAuditAtif` now throws safe `ATIF_EXTENSION_LIMIT_EXCEEDED` instead of emitting a document rejected by its own decoder; JSDoc/docs state the paged chain is the ATIF transfer and merge is for metrics/reference comparison.
+- **P3 (live Harness source identity):** documented residual limitation: `readHarnessSnapshot` has no stable source digest (`paging.sourceId: null`); continuation binds allowlist/order/cursors only; use `readFrozenSnapshot` for source-bound continuations.
+- **P5 (multi-thread paging control):** new synthetic multi-thread paging test: two threads with 1200/600 entries and 700/520 tasks pages losslessly under 500/512 caps with per-thread windows, ledger-once, stable source hash, valid page ATIF and merged metrics totals (1800 entries/1220 tasks).
+- **N1/D1 (minor):** nested shape parsing remains in `projection.mjs` with aggregation/coverage in `modules/metrics/nested.mjs` as per final clarified run-000002 assignment; contract/README `PhaseFacts.method` examples updated to show both `task-input-to-first-final-stop-v1` and `input-to-first-final-stop-v1`.
+- 0.3.0 remained a rejected review candidate (tag `v0.3.0` immutable at `cc55a6d1960c9f02bc9c28ce8ed1f34e5883c69b`; new tag for 0.3.1 created by automation at this commit, not moved).
+
 ## 0.3.0 (unreleased pre-release candidate)
 
 External-audit follow-up wave (three independent arcs, all on `main`):

@@ -241,7 +241,13 @@ export function assertNormalizedShape(result, { allowEmptyThreads = false } = {}
     assert.ok(thread.parentId === null || typeof thread.parentId === "string");
     assert.equal(typeof thread.present, "boolean");
     assert.ok(["complete", "partial", "unknown"].includes(thread.completeness));
-    assert.deepEqual(keys(thread.truncation), ["entries", "entriesFields", "ledger", "tasks", "unknownKind"]);
+    const truncationKeys = keys(thread.truncation);
+    assert.deepEqual(
+      truncationKeys,
+      thread.truncation.tasksFields === undefined
+        ? ["entries", "entriesFields", "ledger", "tasks", "unknownKind"]
+        : ["entries", "entriesFields", "ledger", "tasks", "tasksFields", "unknownKind"],
+    );
     for (const flag of Object.values(thread.truncation)) assert.equal(typeof flag, "boolean");
     assert.ok(Array.isArray(thread.entries));
     assert.ok(Array.isArray(thread.tasks));

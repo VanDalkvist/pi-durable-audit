@@ -213,7 +213,9 @@ export const DocumentExtensionSchema = named("AuditDocumentExtension", S.Struct(
   paging: S.optionalKey(PagingMetaSchema),
 }));
 export const TruncationSchema = named("AuditTruncation", S.Struct({
-  entries: S.Boolean, entriesFields: S.Boolean, unknownKind: S.Boolean, tasks: S.Boolean, ledger: S.Boolean,
+  entries: S.Boolean, entriesFields: S.Boolean, unknownKind: S.Boolean, tasks: S.Boolean,
+  tasksFields: S.optionalKey(S.Boolean),
+  ledger: S.Boolean,
 }));
 export const ThreadExtensionSchema = named("AuditThreadExtension", S.Struct({
   thread: ThreadRef,
