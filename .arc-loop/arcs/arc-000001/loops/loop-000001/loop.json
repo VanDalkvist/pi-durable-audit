@@ -1,0 +1,7 @@
+{
+  "arcId": "arc-000001",
+  "arcSha256": "4137e3c90e79cb3b830ade3abc8825cdf23b0277939c6771b658f32230136c01",
+  "loopId": "loop-000001",
+  "question": "Can pi-durable-audit be built as a standalone public Pi Durable 1.12.0 session-audit plugin that replaces the hand-written SQL/Chord gate, SQL fallback, validation and analytics from arc-loop-audit baseline ab5b2af with public Durable APIs, Effect Schema/Scope and one producer engine, proves install/uninstall in a pure Durable host and consumer use without a second engine, and passes independent review?",
+  "schemaVersion": 2
+}
