@@ -1,0 +1,52 @@
+{
+  "arcId": "arc-000001",
+  "checks": [
+    {
+      "criterion": "pi-durable-audit owns all Pi/Pi-Roam/Durable/Chord/pi-ai specifics; the offline edge accepts one explicitly supplied frozen snapshot file with explicit allowlisted thread ids and bounds, copies WAL-safe into a private temporary directory under Effect Scope, reads only through public Pi Durable 1.12.0 APIs (read-only SQLite + Chord openStore + StoreStorage + Harness readOnly), never opens the source with SQLite or modifies source/sidecars, refuses server stores/directories/auto-discovery; no hand-written SQL schema or row-version gate, no Chord delta decoder, no metadata-SQL fallback; incompatible or unknown schema yields explicit unsupported while corrupt or unreadable input yields safe errors preserving cause.",
+      "id": "check-0001"
+    },
+    {
+      "criterion": "The public package exports a real Pi Durable extension built with defineExtension/defineTool on public Pi Durable 1.12.0 types, imported, installed and uninstalled via createRegistry() in a pure Durable process with no Pi Roam or Arc Loop imports; a synthetic pure-Durable session is audited through the installed extension/tool and registry surface producing the deterministic portable audit result; after uninstall/disable the extension/tool is no longer available and existing Durable conversation/state remains intact; a negative control proves absence when not installed or selected.",
+      "id": "check-0002"
+    },
+    {
+      "criterion": "After comparing ready contracts on the same positive example and counterexample, one public schema/decoder source (Effect Schema single source with generated JSON Schema 2020-12, or the researcher-proven alternative) defines the neutral metadata-only portable audit document (not the old arc-loop-audit.* API) with source proof, bounds/limits/truncation, status ok|partial|unsupported, issues, threads/entries/tasks/ledger metadata and explicitly no raw prompts, thinking, summaries, handoffs, tool args/results, error text, paths, DB rows or secrets; consumer schema import pulls no Pi dependencies; canonical JSON and SHA-256 are identical on repeated runs and independent of object key order; unknown/partial/unsupported never become zero or success; extra or malformed fields are rejected without echoing values.",
+      "id": "check-0003"
+    },
+    {
+      "criterion": "The producer computes all session analytics in one engine: entry/kind counts, exact toolCallId pairs plus unmatched calls and orphan results, nested call counts, usage/tokens with reasoning reported as a subset of output and never double-counted, cacheRead separate, total formula check, error-placeholder zero usage excluded from measured sums, cost provenance with catalog versus provider and payment unknown, tasks/abort/flags, ledger separate from entries; time wall/active/wait from interval union with explicit method and basis; every metric/fact carries state, basis (exact/derived/heuristic/judgment), value, coverage observed/total, address (source/thread/entry/field) and method; missing data yields explicit unknown/not-observed/partial/null, never zero; totals per thread, phase and overall are deterministic.",
+      "id": "check-0004"
+    },
+    {
+      "criterion": "Each thread has deterministic phase boundaries computed from ordered entries with explicit rule/method/basis and completeness: the task phase starts at its input entry and ends at completion of the first assistant with stopReason=stop after it; a later pi.harness.input starts a follow-up phase excluded from the earlier phase; ambiguous or missing timestamp/duration or incomplete coverage yields explicit unknown/partial boundaries rather than invented times; phase-scoped metrics (wall/active/wait, model calls, tool pairs, tokens/cost, errors) coexist with whole-thread metrics and are validated against a synthetic control matching the published A/B boundary (second input start, first final stop end, follow-up excluded).",
+      "id": "check-0005"
+    },
+    {
+      "criterion": "Validation/decoding uses Effect Schema (single source) and resource acquisition/release for DB/store/storage/harness/temp files uses Effect Scope (or the researcher-proven Effect equivalent) so all resources release on success and failure; positive and negative controls cover old/new/unknown schema, corrupt/non-SQLite/WAL snapshot, malformed/oversized/extra snapshot input, missing allowlisted thread, truncation at bounds, and original provider failure preserved as Error cause at boundaries; no leaked temp directories or handles remain in tests.",
+      "id": "check-0006"
+    },
+    {
+      "criterion": "The exact public interface (package exports, schema/decoder path, CLI grammar and JSON output, plugin extension/tool names) is delivered to main and audit-plugin-max as soon as it can be verified on a real synthetic snapshot; arc-loop-audit (or a clean disposable consumer) installs the packed archive, validates and consumes the portable audit document without Pi runtime dependencies, and compares sessions with no second analytics engine; proof includes clean disposable install, schema parity, deterministic output, disable behavior and privacy canaries; the owner can verify on a real snapshot without the agent opening real data.",
+      "id": "check-0007"
+    },
+    {
+      "criterion": "A before/after ledger from arc-loop-audit baseline ab5b2af records what disappeared or was not ported (SQL schema/row-version gate, Chord delta decode, metadata SQL fallback, hand-written validation and metrics duplication) and what replaced it, with no duplicated decoder, validator or engine; README, contract, docs, version, changelog, package allowlist and shipped archive (npm pack) are synchronized and contain only runtime files with no tests, fixtures, lockfiles, node_modules, databases, transcripts, paths or secrets; only synthetic or public data appear in Git, tests and package; no npm publish, no deploy and no changes to other repositories.",
+      "id": "check-0008"
+    },
+    {
+      "criterion": "Own Arc Loop promise, plan and published assignments exist in pi-durable-audit main before related measurements and handoff; durable-reuse-max reuse comparison and durable-review-max independent review are linked by exact arc and assignment addresses and facts returned via arc observe; every actual review finding is fixed and rechecked via CLI; negative results are retained; nothing is retroactively presented as pre-assigned; final assessment cites each criterion with evidence and no overclaim.",
+      "id": "check-0009"
+    }
+  ],
+  "instrument": {
+    "sourceSha256": "5cbc65894689240ee0a201d3a01b6f31c3ac43023bfb24be76a2f3a0b9607349"
+  },
+  "loopId": "loop-000002",
+  "planSha256": "d54366ecbbb12d853db4b38a3f4308cd18fb143ab86af33207aa66afe3cc3d59",
+  "revision": "a0042036cc0677ac8de06cc1ed61430248838637",
+  "runId": "run-000004",
+  "sample": "independent-review",
+  "schemaVersion": 2,
+  "target": "pi-durable-audit@a004203 candidate",
+  "turnId": "turn-000001"
+}
