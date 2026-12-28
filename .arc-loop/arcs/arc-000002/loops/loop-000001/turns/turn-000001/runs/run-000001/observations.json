@@ -1,0 +1,34 @@
+{
+  "arcId": "arc-000002",
+  "assignmentSha256": "f04f0e54802360ff74b61a39c5322475a239df9468e25377b7a2d8f998785406",
+  "checks": [
+    {
+      "evidence": "candidate cc55a6d1960c9f02bc9c28ce8ed1f34e5883c69b; modules/reader/src/paging.mjs; modules/reader/src/{reading,options,frozen,harness}.mjs; modules/integration/paging.test.mjs; node --test modules/integration/paging.test.mjs + full npm test 98/98; own lead measurement, independent review pending run-000002",
+      "id": "check-0001",
+      "observed": "Lead implementation of bounded paging on cc55a6d: modules/reader/src/paging.mjs + reading/options/frozen/harness wiring add paging: {continuation}|{ranges:{[threadId]:{entries?,tasks?:{after?,upTo?}}}} while hard caps remain 16 threads/500 entries/512 tasks/32 phases; windows have deterministic numeric cursors and nextAfter; integration paging.test.mjs (1200 entries/1100 tasks synthetic multi-thread) reads 3 pages, reconstructs full ordered reference with no loss/duplicates, source file/sidecars byte-identical and stable inputSha256 across pages, explicit after/upTo/firstId/lastId/count/hasMore/complete/nextAfter/observed/rangeComplete/threadComplete/total/missing/missingReason coverage; page-size independence passes.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "candidate cc55a6d1960c9f02bc9c28ce8ed1f34e5883c69b; modules/contract/{extension-schema,encode,index}.mjs; modules/contract/contract.test.mjs compat test; modules/integration/paging.test.mjs determinism; audit-plugin-max coordination message and arc-000010; own lead measurement, independent review pending run-000002",
+      "id": "check-0002",
+      "observed": "Contract/ATIF paging metadata additive optional: document paging {version:1,sourceId,continuation,complete,ledgerPolicy:'once-first-page'} and thread.window {entries,tasks,ledger:{included}} decoded/validated without value echo; continuation is canonical-JSON base64url {v:1,sourceId,threads:[...]}; docs/contract.md/README/CHANGELOG updated; old 0.2.3-shaped docs validate/decode; consumer audit-plugin-max was sent exact interface/tar and opened separate consumer arc-000010 (0.3.2/0.3.3 not silently changed); deterministic repeated page runs and canonical JSON tested; no raw values/paths/secrets in paging metadata/errors.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "candidate cc55a6d1960c9f02bc9c28ce8ed1f34e5883c69b; modules/integration/paging.test.mjs; modules/reader/src/paging.mjs; npm test 98/98; own lead measurement, independent review pending run-000002",
+      "id": "check-0003",
+      "observed": "Boundary accounting: ledgerPolicy once-first-page includes ledger only page 1 (window.ledger.included true first, false later; merge rejects duplicate ledger); integration control has tool call/result pair split across page boundary 500/501 and phase boundary split across window; stitched mergePagedInputs + computeMetrics equals complete single-reference pairs, phases, tokens/cost/time with no loss/duplicate/double count; merge validates chain/source/duplicates/ledger with safe PagingMergeError codes.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "candidate cc55a6d1960c9f02bc9c28ce8ed1f34e5883c69b; modules/cli/cli.test.mjs paging test 4/4; modules/integration/consumer.test.mjs; docs; tag v0.3.0; tar sha256 291753c008340cab4182ebae1c428a91ab3ca2423c484fb1952609fe41b2376f; own lead measurement, independent review/main verification explicitly pending",
+      "id": "check-0004",
+      "observed": "CLI/API: pi-durable-audit audit --paged/--continuation/--range with exit 0/2 safe errors (conflicting_paging_options/invalid_range/invalid_continuation), reader exports mergePagedInputs; full npm test 98/98 covers multi-page/source immutability/coverage/boundaries/privacy and previous controls; docs/contract/README/CHANGELOG/version 0.3.0/package/lock sync; tar dist/pi-durable-audit-0.3.0.tgz sha256 291753c008340cab4182ebae1c428a91ab3ca2423c484fb1952609fe41b2376f; official atif strict validation 0/expected; tag v0.3.0 auto-created at cc55a6d (no tag moved, no npm publish/deploy, no other repo edits by lead); independent review durable-review-max pending run-000002 and main frozen-base verification pending.",
+      "outcome": "PASS"
+    }
+  ],
+  "loopId": "loop-000001",
+  "runId": "run-000001",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}

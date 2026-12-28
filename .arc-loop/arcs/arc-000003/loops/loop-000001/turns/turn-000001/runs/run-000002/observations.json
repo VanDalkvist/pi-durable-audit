@@ -1,0 +1,27 @@
+{
+  "arcId": "arc-000003",
+  "assignmentSha256": "445e7fca013cbd4bbebf68c787a1c10ae3dc498e11a3e6e33aab5fc81cb54fcf",
+  "checks": [
+    {
+      "evidence": "commit c3acd6e54b9dec42d7c6f7530c4f4a6484b8c9ed (edge) on origin/main with metrics 930110b2dc662aa2321a43d06656455d6fdc91ea; modules/reader/src/projection.mjs; modules/metrics/nested.mjs; modules/reader/test/nested-projection.test.mjs; modules/reader/test/projection-unit.test.mjs; modules/metrics/test/nested.test.mjs; 250ok/3error=253, 20ok, 299/49/162, editor absent, codemode missing, arbitrary non-codemode ignored, both identical/conflict/unverifiable/duplicate, malformed/unknown/empty/absent, cap 10000, fork prefix, canaries all covered; reader+metrics nested tests pass; full npm test 98/98 at candidate",
+      "id": "check-0001",
+      "observed": "Nested projection per final contract (edge): details.calls recognized ONLY for pi.tool-result with toolName==='codemode' and plain object details with Array.isArray(details.calls); arbitrary non-codemode details.calls ignored (nested null). CodemodeNestedCall requires plain object, scalar id string|number, non-empty name, string status: ok/error -> okCount/errorCount; running|unfinished|cancelled -> incompleteCallCount; unknown string status -> unknownStatusCount (malformed false); missing/nonstring status or missing id/name/non-object -> unknownStatusCount++ and malformed=true. count=min(len,10000); >10000 truncated=true complete=null; complete:[] true; all ok|error true; any unfinished false; malformed/unknown without incomplete null. Both shapes (plain nestedCalls + codemode details.calls) dedupe by verifiable scalar id: matching status-class/name union -> source both; same-id status/name conflict -> ambiguous=true, conflict item unknownStatusCount, complete=null; unverifiable id/duplicates/unresolvable -> ambiguous=true, complete=null, count=max(lenA,lenB), unknownStatusCount=count, source both; single forms source nestedCalls/details.calls. NestedFact fields all emitted (present,complete,count,okCount,errorCount,incompleteCallCount,unknownStatusCount,source,ambiguous,malformed; sum==count); absence null; explicit empty present true complete true count0 flags false. Only structural counts/status classes read; no id/name/args/error/subject/fullOutputPath/path/text emitted. summarizeNested returns full contract object (callCount/incompleteCount/entryCount/presentCount/absentCount/explicitEmptyCount/finiteCount/completeTrueCount/unknownCompletenessCount/invalidCountCount/status sums/ambiguousCount/malformedCount).",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "Metrics commit 930110b2dc662aa2321a43d06656455d6fdc91ea with edge commit c3acd6e54b9dec42d7c6f7530c4f4a6484b8c9ed; candidate 0.3.0 code cc55a6d1960c9f02bc9c28ce8ed1f34e5883c69b (review candidate 097c756d10d54cda33feda96fd626bd3c6dbdc46); files modules/metrics/{nested.mjs,index.mjs,README.md,test/nested.test.mjs,test/nested-metrics.test.mjs}; modules/metrics tests 34/34 pass; npm test 98/98 pass at 097c756; encodeAuditAtif/validateAtifAuditDocument/decode smoke with current contract {ok:true}.",
+      "id": "check-0002",
+      "observed": "Arc-000003 nested absence!=zero closed in final MetricFacts (phase/thread/total): modules/metrics/nested.mjs (edge) yields extended summarizeNested fields and modules/metrics/index.mjs (metrics) emits existing nested.callCount/nested.incompleteCount plus additive nested.presentCount, nested.absentCount, nested.explicitEmptyCount, nested.okCount, nested.errorCount, nested.incompleteCallCount, nested.unknownStatusCount, nested.unknownCompletenessCount, nested.ambiguousCount, nested.malformedCount. States distinguish 0 tool-results => not-applicable/null coverage {0,0}; tool-results>0 with presentCount=0 => not-observed/null (never observed 0; editor-like 13-entry/4 ordinary tool-results thread at thread/phase/total); explicit empty present record => observed 0; present finite + complete null or invalid count or entriesDomain partial => partial with sum/count and coverage; denominator is presentCount only so absent nested metadata on bash/read does not make present metrics partial; 250 ok/3 error => okCount 250, errorCount 3, callCount 253; native nestedCalls/incomplete counts preserved. Existing ids/methods nested.callCount(sum-nested-count-v1)/nested.incompleteCount(count-incomplete-nested-v1) unchanged; new methods lowercase-hyphen; no raw args/results/names/paths/secrets.",
+      "outcome": "PASS"
+    },
+    {
+      "id": "check-0003",
+      "outcome": "NOT_RUN",
+      "reason": "Regression/docs/version/package/tar/independent review/main verification are owned by lead/reviewer; candidate-level checks are in arc-000003 review run-000003 and lead summary (npm test 98/98, official strict fixtures, tar sha256 291753c008340cab4182ebae1c428a91ab3ca2423c484fb1952609fe41b2376f)."
+    }
+  ],
+  "loopId": "loop-000001",
+  "runId": "run-000002",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}

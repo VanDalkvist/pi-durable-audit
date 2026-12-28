@@ -1,0 +1,31 @@
+{
+  "arcId": "arc-000004",
+  "assignmentSha256": "287fe7710ef70f671719426734ac2738f53aa8020451e5e6e99e37c140eb44fc",
+  "checks": [
+    {
+      "evidence": "commit 728f5a224f544f44c381626b3dc5458031bc3c05 (origin/main readback matched); modules/reader/src/projection.mjs; modules/reader/test/author-lineage.test.mjs; updated modules/reader/test/{projection-unit,frozen-snapshot,bounds-and-partial,nested-projection}.test.mjs + helpers/assert-shape.mjs; node --test modules/reader/test/*.test.mjs 47/47 pass; full npm test 98/98 in current worktree with lead contract/paging at cc55a6d.",
+      "id": "check-0001",
+      "observed": "Arc-000004 author/owner lineage projection delivered in modules/reader/src/projection.mjs: every pi.harness.input emits authorKind (person|agent|subagent|conversation|plugin|unknown; missing/invalid data.author or kind -> unknown), authorMain (true ONLY conversation && data.author.main===true, else false), authorOutcome (answered|failed|stopped for subagent else null; invalid/absent -> null), authorConversationId (safe token ^[a-z0-9][a-z0-9-]{0,63}$ from data.author.conversation only for conversation/subagent; number normalized string; invalid present -> null + truncated => thread partial ENTRY_FIELDS_TRUNCATED; otherwise null). Raw names/person/plugin/session ids/text never emitted. Exported projectOwnerId(conversationRecord) -> {ownerConversationId, truncated} from conversationRecord.owner?.conversationId with same token normalization; lead reading.mjs WIP calls it and emits thread.ownerConversationId. Legacy entries without author stay explicit unknown/false/null/null without truncation; pi.user ignores data.author. Tests cover all kinds, main true/false/string, outcomes valid/invalid, conversation id valid number/string/invalid path/uppercase, owner id valid/invalid/absent, canary names/plugin/text/path absent.",
+      "outcome": "PASS"
+    },
+    {
+      "id": "check-0002",
+      "outcome": "NOT_RUN",
+      "reason": "Owned by durable-metrics-max (phases metadata mode + phase tests) and lead; phases.mjs consumes author fields; metrics facts check-0002 PASS recorded in run-000001."
+    },
+    {
+      "id": "check-0003",
+      "outcome": "NOT_RUN",
+      "reason": "Owned by durable-metrics-max/lead (513-entry/64-input multi-phase/window control and paging integration); metrics facts check-0003 PASS recorded in run-000001."
+    },
+    {
+      "id": "check-0004",
+      "outcome": "NOT_RUN",
+      "reason": "Owned by lead/reviewer (docs/package/tar, consumer compatibility, review, frozen-base); independent review run-000003 covers full candidate checks."
+    }
+  ],
+  "loopId": "loop-000001",
+  "runId": "run-000002",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}

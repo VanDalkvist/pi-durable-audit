@@ -1,0 +1,25 @@
+{
+  "arcId": "arc-000003",
+  "assignmentSha256": "c1ef15ed44cf080775cf36a60069ab9d74934dde1e4b0058145ad93161cc3b53",
+  "checks": [
+    {
+      "id": "check-0001",
+      "outcome": "NOT_RUN",
+      "reason": "Initial run-000001 assignment named modules/reader/src/nested.mjs; superseded before final delivery by clarified run-000002 (modules/metrics/nested.mjs) and final edge commit c3acd6e; no measurement recorded under run-000001 (negative history retained)."
+    },
+    {
+      "id": "check-0002",
+      "outcome": "NOT_RUN",
+      "reason": "Superseded by run-000002 final nested/metrics contract; no measurement recorded under run-000001."
+    },
+    {
+      "id": "check-0003",
+      "outcome": "NOT_RUN",
+      "reason": "Superseded by run-000002 final nested/metrics contract; regression/docs/review covered under run-000002/run-000003."
+    }
+  ],
+  "loopId": "loop-000001",
+  "runId": "run-000001",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}

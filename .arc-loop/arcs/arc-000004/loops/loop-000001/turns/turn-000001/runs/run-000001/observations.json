@@ -1,0 +1,32 @@
+{
+  "arcId": "arc-000004",
+  "assignmentSha256": "3e8384b767217accf9a78d2b0eb9c763dce7638552fa2143eb39e1d009a894d3",
+  "checks": [
+    {
+      "id": "check-0001",
+      "outcome": "NOT_RUN",
+      "reason": "Native author/owner lineage projection is owned by durable-edge-max (run-000002); metrics assignment did not perform reader projection checks."
+    },
+    {
+      "evidence": "Metrics commits 5f4f20d66c75411d8244612db8460d8cdf0707d2 and c4c0f288a30cb98b95d66224ca2c36799089a19d; edge author projection 728f5a224f544f44c381626b3dc5458031bc3c05; candidate 0.3.0 code cc55a6d1960c9f02bc9c28ce8ed1f34e5883c69b (review 097c756d10d54cda33feda96fd626bd3c6dbdc46); modules/metrics/test/phases.test.mjs (6 tests) and metrics.test.mjs; modules/metrics tests 34/34; npm test 98/98; encodeAuditAtif/validateAtifAuditDocument/decode smoke {ok:true}.",
+      "id": "check-0002",
+      "observed": "Arc-000004 metadata-native phases implemented in modules/metrics/phases.mjs + index.mjs: legacy mode when no pi.harness.input has known authorKind (missing/unknown) preserves narrow/A-B controls with method input-to-first-final-stop-v1; metadata mode task openers are person, agent, or conversation with authorMain===true and authorConversationId in {thread.parentId, thread.ownerConversationId}, method task-input-to-first-final-stop-v1; subagent/plugin/conversation without main are notifications that never open phases and stay in range; ambiguous/unknown/missing author metadata or unconfirmed lineage yields explicit unknown-boundary PhaseFacts (endStatus=unknown, endEntryId/endTimestamp/durationMs null, completeness unknown), issue PHASE_OPENING_UNKNOWN, status partial and unknown/null phase metrics; additive thread inputPhases legacy view computed beside phases (cap 32, method input-to-first-final-stop-v1; >32 adds INPUT_PHASES_TRUNCATED/partial; >32 true task openers adds PHASES_TRUNCATED/partial; notifications do not consume cap); author-aware A/B control preserves phase-2 [100,220] 120ms and pairs/tokens with follow-up excluded; reader author/owner projection integration fields authorKind/authorMain/authorOutcome/authorConversationId + ownerConversationId.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "Metrics phases commit 5f4f20d66c75411d8244612db8460d8cdf0707d2 (+test c4c0f288a30cb98b95d66224ca2c36799089a19d); candidate 0.3.0 code cc55a6d1960c9f02bc9c28ce8ed1f34e5883c69b (review candidate 097c756d10d54cda33feda96fd626bd3c6dbdc46); modules/metrics/test/phases.test.mjs full-size 513/64 and cap tests; modules/integration/paging.test.mjs boundary phase reconciliation; npm test 98/98 pass at 097c756.",
+      "id": "check-0003",
+      "observed": "Arc-000004 multi-phase/window control: synthetic 513-entry thread with 64 pi.harness.input (49 conversation + 15 subagent) produces 2 complete final-stop task phases (not 32 bogus phases and not zero final-stop); notifications do not open phases or consume the 32 cap; legacy inputPhases remains additive and separately capped with INPUT_PHASES_TRUNCATED; true >32 task openers still PHASES_TRUNCATED/partial; phases.mjs exports pure functions (classifyPhaseOpening, buildPhases, buildLegacyInputPhases, threadPhaseMode, taskOpeningMarkerIndexes, legacyInputMarkerIndexes, hasKnownAuthorKind) for merged-window use; integration paging test reconciles a phase split across page boundary with exact endEntryId/timestamps/duration and completeness, phase-scoped metrics consistent with thread/total scopes and no double counting.",
+      "outcome": "PASS"
+    },
+    {
+      "id": "check-0004",
+      "outcome": "NOT_RUN",
+      "reason": "Tests/docs/consumer/review/main verification are coordinated by lead and independent reviewer; metrics assignment covers phase semantics and multi-phase/window controls only."
+    }
+  ],
+  "loopId": "loop-000001",
+  "runId": "run-000001",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}
