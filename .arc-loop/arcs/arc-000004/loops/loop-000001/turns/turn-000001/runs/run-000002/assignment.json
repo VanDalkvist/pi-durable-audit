@@ -1,0 +1,32 @@
+{
+  "arcId": "arc-000004",
+  "checks": [
+    {
+      "criterion": "Native author/lineage facts: reader projection exposes safe allowlisted pi.harness.input author metadata (author.kind enum person|agent|subagent|conversation|plugin|unknown, plus only proven safe structural lineage/outcome fields if required) and thread lineage without raw names/IDs/text; extension schema/decoder changes are additive or coordinated with audit-plugin-max with SemVer bump; entries without author metadata remain explicit unknown with deterministic fallback, no raw prompts/paths/secrets.",
+      "id": "check-0001"
+    },
+    {
+      "criterion": "Phase boundary semantics: phase markers are task-opening inputs determined from native author/lineage/range metadata and not from entry kind alone or message text; notifications (e.g. subagent/conversation outcome/return inputs) do not open new task phases, real follow-up inputs do open new phases, explicit range/step boundaries are emitted, and ambiguous/absent metadata yields explicit unknown/partial boundaries rather than invented phases/times; the published A/B control (second input start, first final stop end, follow-up excluded) and existing narrow controls pass.",
+      "id": "check-0002"
+    },
+    {
+      "criterion": "Multiple task phases/windows and boundary control: a full-size synthetic thread with 64 pi.harness.input entries (49 conversation + 15 subagent author kinds, 513 entries) does not produce 32 bogus task phases or zero final-stop artifacts; phases across paged windows are reconciled via explicit boundary state/checkpoint without loss/duplicate, explicit cap/truncation remains partial/PHASES_TRUNCATED when truly exceeded, and phase-scoped metrics (time, tokens, pairs, errors, cost) stay consistent with thread/total scopes and no double counting.",
+      "id": "check-0003"
+    },
+    {
+      "criterion": "Tests/consumer/review: full npm test includes synthetic author/lineage/notification/follow-up/multi-window phase controls, prior controls and privacy canaries; docs/contract/README/CHANGELOG/version/package/tar are synchronized; consumer compatibility is verified with audit-plugin-max; independent review durable-review-max and main's frozen-base verification are recorded through Arc Loop; no npm publish/deploy, no tag moves and no unassigned edits.",
+      "id": "check-0004"
+    }
+  ],
+  "instrument": {
+    "sourceSha256": "5cbc65894689240ee0a201d3a01b6f31c3ac43023bfb24be76a2f3a0b9607349"
+  },
+  "loopId": "loop-000001",
+  "planSha256": "1871e0467448fcffafe8bf6da65aab044ed69988276e536b19a25995921b0e2a",
+  "revision": "0bd18da1f004d5a8e60e313e26e0fd07f50a24a1",
+  "runId": "run-000002",
+  "sample": "author-lineage-projection",
+  "schemaVersion": 2,
+  "target": "modules/reader/src/projection.mjs + modules/reader/src/reading.mjs (author/owner lineage projection)",
+  "turnId": "turn-000001"
+}
