@@ -56,6 +56,20 @@ test("entry and task limits truncate deterministically and flag only what was cu
     assert.deepEqual(truncatedEntries.issues, [{ code: "ENTRIES_TRUNCATED" }]);
     assert.equal(truncatedEntries.threads[0].completeness, "partial");
     assert.equal(truncatedEntries.threads[0].entries.length, 10);
+    assert.deepEqual(truncatedEntries.threads[0].truncation, {
+      entries: true,
+      entriesFields: false,
+      unknownKind: false,
+      tasks: false,
+      ledger: false,
+    });
+    assert.deepEqual(truncatedEntries.threads[1].truncation, {
+      entries: false,
+      entriesFields: false,
+      unknownKind: false,
+      tasks: false,
+      ledger: false,
+    });
     assert.deepEqual(
       truncatedEntries.threads[0].entries.map((entry) => entry.id),
       full.threads[0].entries.slice(0, 10).map((entry) => entry.id),
@@ -70,8 +84,26 @@ test("entry and task limits truncate deterministically and flag only what was cu
     assert.equal(truncatedTasks.threads[0].completeness, "partial");
     assert.equal(truncatedTasks.threads[0].tasks.length, 1);
     assert.equal(truncatedTasks.threads[0].tasks[0].id, fixture.taskIds.main[0]);
+    assert.deepEqual(truncatedTasks.threads[0].truncation, {
+      entries: false,
+      entriesFields: false,
+      unknownKind: false,
+      tasks: true,
+      ledger: false,
+    });
+    // Entries, usage and ledger stay complete when only tasks were cut at the bound.
+    assert.deepEqual(truncatedTasks.threads[0].entries, full.threads[0].entries);
+    assert.deepEqual(truncatedTasks.threads[0].ledger, full.threads[0].ledger);
+    assert.equal(truncatedTasks.threads[0].entries.every((entry) => entry.timestamp !== null || entry.kind === "pi.reset"), true);
     assert.equal(truncatedTasks.threads[1].completeness, "complete");
     assert.equal(truncatedTasks.threads[1].tasks.length, 1);
+    assert.deepEqual(truncatedTasks.threads[1].truncation, {
+      entries: false,
+      entriesFields: false,
+      unknownKind: false,
+      tasks: false,
+      ledger: false,
+    });
 
     const both = await readFixture(fixture, {
       limits: { maxThreads: 4, maxEntriesPerThread: 10, maxTasksPerThread: 1 },
@@ -80,6 +112,13 @@ test("entry and task limits truncate deterministically and flag only what was cu
       both.issues.map((issue) => issue.code),
       ["ENTRIES_TRUNCATED", "TASKS_TRUNCATED"],
     );
+    assert.deepEqual(both.threads[0].truncation, {
+      entries: true,
+      entriesFields: false,
+      unknownKind: false,
+      tasks: true,
+      ledger: false,
+    });
   } finally {
     await removeDir(dir);
   }
@@ -108,6 +147,7 @@ test("missing allowlisted thread is unknown with an issue, never an empty succes
       parentId: null,
       present: false,
       completeness: "unknown",
+      truncation: { entries: false, entriesFields: false, unknownKind: false, tasks: false, ledger: false },
       entries: [],
       tasks: [],
       ledger: null,
@@ -134,6 +174,20 @@ test("unknown entry kind marks only its thread partial and never leaks the raw k
     const fork = result.threads.find((thread) => thread.id === fixture.forkId);
     assert.equal(main.completeness, "partial");
     assert.equal(fork.completeness, "complete");
+    assert.deepEqual(main.truncation, {
+      entries: false,
+      entriesFields: false,
+      unknownKind: true,
+      tasks: false,
+      ledger: false,
+    });
+    assert.deepEqual(fork.truncation, {
+      entries: false,
+      entriesFields: false,
+      unknownKind: false,
+      tasks: false,
+      ledger: false,
+    });
     assert.equal(main.entries.length, baseline.threads[0].entries.length);
     const unknown = main.entries.find((entry) => entry.id === fixture.entryIds.inputPlugin);
     assert.equal(unknown.kind, "unknown");
@@ -185,6 +239,20 @@ test("manual task flags, invalid task status and invalid parent ids stay safe an
     const fork = result.threads.find((thread) => thread.id === fixture.forkId);
     assert.equal(main.completeness, "partial");
     assert.equal(fork.completeness, "partial");
+    assert.deepEqual(main.truncation, {
+      entries: false,
+      entriesFields: false,
+      unknownKind: false,
+      tasks: true,
+      ledger: false,
+    });
+    assert.deepEqual(fork.truncation, {
+      entries: false,
+      entriesFields: true,
+      unknownKind: false,
+      tasks: false,
+      ledger: false,
+    });
     assert.equal(fork.parentId, null);
     const tasks = new Map(main.tasks.map((task) => [task.id, task]));
     assert.equal(tasks.get(fixture.taskIds.main[0]).status, "unknown");
@@ -239,6 +307,13 @@ test("negative timestamps, usage numbers, task times and ledger values become nu
     assertNoNegativeNumbers(result);
     const thread = result.threads[0];
     assert.equal(thread.completeness, "partial");
+    assert.deepEqual(thread.truncation, {
+      entries: false,
+      entriesFields: true,
+      unknownKind: false,
+      tasks: true,
+      ledger: true,
+    });
 
     const user = thread.entries.find((entry) => entry.id === fixture.entryIds.user);
     assert.equal(user.timestamp, null);
@@ -275,6 +350,13 @@ test("malformed ledger shape is explicit partial with LEDGER_INVALID and null le
     assert.equal(result.status, "partial");
     assert.deepEqual(result.issues, [{ code: "LEDGER_INVALID" }]);
     assert.equal(result.threads[0].completeness, "partial");
+    assert.deepEqual(result.threads[0].truncation, {
+      entries: false,
+      entriesFields: false,
+      unknownKind: false,
+      tasks: false,
+      ledger: true,
+    });
     assert.equal(result.threads[0].ledger, null);
     assertNoCanaries(result, CANARY_LIST);
   } finally {
@@ -299,6 +381,13 @@ test("invalid stopReason, overlong tool ids and overlong nested caps mark entrie
     });
     assert.equal(result.status, "partial");
     assert.deepEqual(result.issues, [{ code: "ENTRY_FIELDS_TRUNCATED" }]);
+    assert.deepEqual(result.threads[0].truncation, {
+      entries: false,
+      entriesFields: true,
+      unknownKind: false,
+      tasks: false,
+      ledger: false,
+    });
     const assistant = result.threads[0].entries.find((entry) => entry.id === fixture.entryIds.assistant);
     assert.equal(assistant.stopReason, null);
     assert.equal(assistant.toolCalls.length, 2);

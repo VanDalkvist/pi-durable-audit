@@ -181,6 +181,95 @@ test("entry projection recognizes kinds, unknown kinds and stop/compaction allow
   });
   assert.equal(reset.entry.hadHandoff, true);
 
+  const fractional = projectEntry({
+    id: 10,
+    kind: "pi.assistant",
+    model: [
+      {
+        role: "assistant",
+        content: [],
+        timestamp: 10.5,
+        durationMs: 12.5,
+        usage: {
+          input: 1.5,
+          output: 2,
+          cacheRead: Number.MAX_SAFE_INTEGER + 1,
+          cacheWrite: 0,
+          reasoning: 0.5,
+          totalTokens: 4,
+          cost: { total: 0.25, totalFromProvider: false },
+        },
+      },
+    ],
+  });
+  assert.equal(fractional.entry.timestamp, null);
+  assert.equal(fractional.entry.durationMs, 12.5);
+  assert.equal(fractional.entry.usage.input, null);
+  assert.equal(fractional.entry.usage.cacheRead, null);
+  assert.equal(fractional.entry.usage.reasoning, null);
+  assert.equal(fractional.entry.usage.output, 2);
+  assert.equal(fractional.entry.usage.costTotal, 0.25);
+  assert.equal(fractional.entry.usage.totalFromProvider, false);
+  assert.equal(fractional.truncated, true);
+
+  const boundary = projectEntry({
+    id: 11,
+    kind: "pi.assistant",
+    model: [
+      {
+        role: "assistant",
+        content: [],
+        timestamp: 253402300799999,
+        durationMs: 0,
+        usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, reasoning: 0, totalTokens: 0, cost: { total: 0 } },
+      },
+    ],
+  });
+  assert.equal(boundary.entry.timestamp, 253402300799999);
+  assert.equal(boundary.entry.durationMs, 0);
+  assert.equal(boundary.entry.usage.input, 0);
+  assert.equal(boundary.truncated, false);
+
+  const tooLate = projectEntry({
+    id: 12,
+    kind: "pi.user",
+    model: [{ role: "user", content: "x", timestamp: 253402300800000, durationMs: 1e20 }],
+  });
+  assert.equal(tooLate.entry.timestamp, null);
+  assert.equal(tooLate.entry.durationMs, 1e20, "finite non-negative duration stays a number");
+  assert.equal(tooLate.truncated, true);
+
+  const spaced = projectEntry({
+    id: 13,
+    kind: "pi.assistant",
+    model: [
+      {
+        role: "assistant",
+        content: [
+          { type: "toolCall", id: "call 1", name: "my tool", arguments: {} },
+          { type: "toolCall", id: "bad\u0000", name: "ok", arguments: {} },
+          { type: "toolCall", id: "bad\uD800", name: "ok", arguments: {} },
+        ],
+        stopReason: "stop",
+        timestamp: 1,
+      },
+    ],
+  });
+  assert.deepEqual(spaced.entry.toolCalls, [{ id: "call 1", name: "my tool" }]);
+  assert.equal(spaced.truncated, true);
+
+  const spacedTask = projectTask({
+    id: 9,
+    state: { status: "pending" },
+    startedAt: 1.5,
+    endedAt: 253402300799999,
+    abortRequested: false,
+    background: true,
+  });
+  assert.equal(spacedTask.task.startedAt, null);
+  assert.equal(spacedTask.task.endedAt, 253402300799999);
+  assert.equal(spacedTask.truncated, true);
+
   assert.deepEqual(projectParentId({ parent: { conversationId: 12 } }), { parentId: "12", truncated: false });
   assert.deepEqual(projectParentId({ parent: { conversationId: "BAD_ID" } }), { parentId: null, truncated: true });
 });
@@ -209,4 +298,23 @@ test("ledger projection rejects malformed shapes explicitly", () => {
   assert.equal(missingCost.invalid, false);
   assert.equal(missingCost.truncated, true);
   assert.equal(missingCost.ledger.modelUsages[0].costTotal, null);
+
+  const fractionalLedger = projectLedger({
+    models: {
+      m: {
+        input: 1.5,
+        output: 2,
+        cacheRead: 0,
+        cacheWrite: 0,
+        totalTokens: 4,
+        cost: { total: 0.5 },
+      },
+    },
+    tools: {},
+  });
+  assert.equal(fractionalLedger.invalid, false);
+  assert.equal(fractionalLedger.truncated, true);
+  assert.equal(fractionalLedger.ledger.modelUsages[0].input, null);
+  assert.equal(fractionalLedger.ledger.modelUsages[0].output, 2);
+  assert.equal(fractionalLedger.ledger.modelUsages[0].costTotal, 0.5);
 });

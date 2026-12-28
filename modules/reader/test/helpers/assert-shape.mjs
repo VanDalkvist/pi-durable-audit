@@ -42,11 +42,36 @@ function keys(object) {
   return Object.keys(object).sort();
 }
 
+const MAX_RFC3339_MS = 253402300799999;
+const TOKEN_FIELDS = ["input", "output", "cacheRead", "cacheWrite", "reasoning", "totalTokens"];
+
+export function assertPrintable(value) {
+  assert.equal(typeof value, "string");
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    assert.ok(code > 0x1f && code !== 0x7f, "C0 control/DEL leaked into metadata string");
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = index + 1 < value.length ? value.charCodeAt(index + 1) : 0;
+      assert.ok(next >= 0xdc00 && next <= 0xdfff, "lone high surrogate leaked");
+      index += 1;
+    } else {
+      assert.ok(!(code >= 0xdc00 && code <= 0xdfff), "lone low surrogate leaked");
+    }
+  }
+}
+
 export function assertUsageShape(usage) {
   assert.deepEqual(keys(usage), USAGE_KEYS);
-  for (const field of ["input", "output", "cacheRead", "cacheWrite", "reasoning", "totalTokens", "costTotal"]) {
-    assert.ok(usage[field] === null || (typeof usage[field] === "number" && usage[field] >= 0), field);
+  for (const field of TOKEN_FIELDS) {
+    const value = usage[field];
+    assert.ok(
+      value === null || (Number.isSafeInteger(value) && value >= 0),
+      `${field}: expected null or non-negative safe integer`,
+    );
   }
+  assert.ok(
+    usage.costTotal === null || (typeof usage.costTotal === "number" && Number.isFinite(usage.costTotal) && usage.costTotal >= 0),
+  );
   assert.ok(usage.totalFromProvider === null || typeof usage.totalFromProvider === "boolean");
 }
 
@@ -55,15 +80,25 @@ export function assertEntryShape(entry) {
   const allowed = [...ENTRY_BASE, ...ENTRY_EXTRA[entry.kind]];
   assert.deepEqual(keys(entry), allowed.sort(), `unexpected entry keys for kind ${entry.kind}`);
   assert.equal(typeof entry.id, "string");
-  assert.ok(entry.timestamp === null || (typeof entry.timestamp === "number" && entry.timestamp >= 0));
-  assert.ok(entry.durationMs === null || (typeof entry.durationMs === "number" && entry.durationMs >= 0));
+  assertPrintable(entry.id);
+  assert.ok(/^\S{1,64}$/.test(entry.id));
+  assert.ok(
+    entry.timestamp === null ||
+      (Number.isSafeInteger(entry.timestamp) && entry.timestamp >= 0 && entry.timestamp <= MAX_RFC3339_MS),
+  );
+  assert.ok(
+    entry.durationMs === null ||
+      (typeof entry.durationMs === "number" && Number.isFinite(entry.durationMs) && entry.durationMs >= 0),
+  );
   if (entry.kind === "pi.assistant") {
     if (entry.usage !== null) assertUsageShape(entry.usage);
     assert.ok(Array.isArray(entry.toolCalls));
     for (const call of entry.toolCalls) {
       assert.deepEqual(keys(call), ["id", "name"]);
-      assert.equal(typeof call.id, "string");
-      assert.equal(typeof call.name, "string");
+      assertPrintable(call.id);
+      assertPrintable(call.name);
+      assert.ok(call.id.length >= 1 && call.id.length <= 128);
+      assert.ok(call.name.length >= 1 && call.name.length <= 128);
     }
     assert.equal(typeof entry.error, "boolean");
     assert.ok(entry.stopReason === null || STOP_REASONS.includes(entry.stopReason));
@@ -71,6 +106,8 @@ export function assertEntryShape(entry) {
   if (entry.kind === "pi.tool-result") {
     assert.ok(entry.toolCallId === null || typeof entry.toolCallId === "string");
     assert.ok(entry.toolName === null || typeof entry.toolName === "string");
+    if (entry.toolCallId !== null) assertPrintable(entry.toolCallId);
+    if (entry.toolName !== null) assertPrintable(entry.toolName);
     assert.ok(entry.isError === null || typeof entry.isError === "boolean");
     if (entry.nested !== null) {
       assert.deepEqual(keys(entry.nested), ["complete", "count", "present"]);
@@ -82,12 +119,16 @@ export function assertEntryShape(entry) {
   if (entry.kind === "pi.system") {
     for (const field of ["sectionKeys", "toolsAdded", "toolsRemoved"]) {
       assert.ok(Array.isArray(entry[field]));
-      for (const value of entry[field]) assert.equal(typeof value, "string");
+      for (const value of entry[field]) {
+        assert.equal(typeof value, "string");
+        assertPrintable(value);
+      }
     }
   }
   if (entry.kind === "pi.compaction") {
     assert.ok(entry.reason === null || COMPACTION_REASONS.includes(entry.reason));
     assert.ok(entry.head === null || typeof entry.head === "string");
+    if (entry.head !== null) assertPrintable(entry.head);
   }
   if (entry.kind === "pi.reset") assert.equal(typeof entry.hadHandoff, "boolean");
 }
@@ -112,7 +153,7 @@ export function assertNormalizedShape(result, { allowEmptyThreads = false } = {}
   assert.ok(
     Number.isInteger(result.bounds.maxTasksPerThread) &&
       result.bounds.maxTasksPerThread >= 1 &&
-      result.bounds.maxTasksPerThread <= 64,
+      result.bounds.maxTasksPerThread <= 512,
   );
   assert.deepEqual(keys(result.source), [
     "completeness",
@@ -140,6 +181,7 @@ export function assertNormalizedShape(result, { allowEmptyThreads = false } = {}
       "present",
       "role",
       "tasks",
+      "truncation",
     ]);
     assert.equal(typeof thread.id, "string");
     assert.ok(/^[a-z0-9][a-z0-9-]{0,63}$/.test(thread.id));
@@ -147,6 +189,8 @@ export function assertNormalizedShape(result, { allowEmptyThreads = false } = {}
     assert.ok(thread.parentId === null || typeof thread.parentId === "string");
     assert.equal(typeof thread.present, "boolean");
     assert.ok(["complete", "partial", "unknown"].includes(thread.completeness));
+    assert.deepEqual(keys(thread.truncation), ["entries", "entriesFields", "ledger", "tasks", "unknownKind"]);
+    for (const flag of Object.values(thread.truncation)) assert.equal(typeof flag, "boolean");
     assert.ok(Array.isArray(thread.entries));
     assert.ok(Array.isArray(thread.tasks));
     for (const entry of thread.entries) assertEntryShape(entry);
@@ -160,9 +204,17 @@ export function assertNormalizedShape(result, { allowEmptyThreads = false } = {}
         "status",
       ]);
       assert.equal(typeof task.id, "string");
+      assertPrintable(task.id);
+      assert.ok(/^\S{1,64}$/.test(task.id));
       assert.ok(TASK_STATUSES.includes(task.status));
-      assert.ok(task.startedAt === null || (typeof task.startedAt === "number" && task.startedAt >= 0));
-      assert.ok(task.endedAt === null || (typeof task.endedAt === "number" && task.endedAt >= 0));
+      assert.ok(
+        task.startedAt === null ||
+          (Number.isSafeInteger(task.startedAt) && task.startedAt >= 0 && task.startedAt <= MAX_RFC3339_MS),
+      );
+      assert.ok(
+        task.endedAt === null ||
+          (Number.isSafeInteger(task.endedAt) && task.endedAt >= 0 && task.endedAt <= MAX_RFC3339_MS),
+      );
       assert.ok(task.abortRequested === null || typeof task.abortRequested === "boolean");
       assert.ok(task.background === null || typeof task.background === "boolean");
     }

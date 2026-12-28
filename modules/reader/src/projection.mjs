@@ -22,15 +22,51 @@ const TOOL_CALLS_MAX = 32;
 const SYSTEM_ARRAY_MAX = 64;
 const NESTED_COUNT_MAX = 10000;
 const LEDGER_ARRAY_MAX = 64;
+const MAX_RFC3339_MS = 253402300799999;
 
 export function isPlainObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function nonNegativeNumberResult(value) {
+/** Rejects C0 controls, DEL and lone surrogate code units (invalid for ATIF strings). */
+function hasForbiddenText(value) {
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code <= 0x1f || code === 0x7f) return true;
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = index + 1 < value.length ? value.charCodeAt(index + 1) : 0;
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        index += 1;
+        continue;
+      }
+      return true;
+    }
+    if (code >= 0xdc00 && code <= 0xdfff) return true;
+  }
+  return false;
+}
+
+function nonNegativeFiniteResult(value) {
   if (value === null || value === undefined) return { value: null, truncated: false };
   if (typeof value === "number" && Number.isFinite(value) && value >= 0) {
-    return { value, truncated: false };
+    return { value: value === 0 ? 0 : value, truncated: false };
+  }
+  return { value: null, truncated: true };
+}
+
+function tokenCountResult(value) {
+  if (value === null || value === undefined) return { value: null, truncated: false };
+  if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0) {
+    return { value: value === 0 ? 0 : value, truncated: false };
+  }
+  return { value: null, truncated: true };
+}
+
+/** Finite non-negative safe integer in the four-digit RFC3339 year range. */
+function timestampResult(value) {
+  if (value === null || value === undefined) return { value: null, truncated: false };
+  if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0 && value <= MAX_RFC3339_MS) {
+    return { value: value === 0 ? 0 : value, truncated: false };
   }
   return { value: null, truncated: true };
 }
@@ -60,16 +96,17 @@ function requiredIdentifier(value, maxLength) {
     return { value: String(value), truncated: false };
   }
   if (typeof value === "string" && value.length > 0) {
+    if (hasForbiddenText(value) || /\s/.test(value)) return { value: "unknown", truncated: true };
     if (value.length <= maxLength) return { value, truncated: false };
     return { value: value.slice(0, maxLength), truncated: true };
   }
   return { value: "unknown", truncated: true };
 }
 
-/** Optional identifier/string field: overlong or malformed present values become null + truncated. */
+/** Optional string metadata: whitespace allowed; controls, lone surrogates, empty or overlong become null. */
 function optionalString(value, maxLength) {
   if (value === null || value === undefined) return { value: null, truncated: false };
-  if (typeof value === "string" && value.length > 0 && value.length <= maxLength) {
+  if (typeof value === "string" && value.length > 0 && value.length <= maxLength && !hasForbiddenText(value)) {
     return { value, truncated: false };
   }
   return { value: null, truncated: true };
@@ -81,7 +118,9 @@ function optionalIdentifier(value, maxLength) {
     return { value: String(value), truncated: false };
   }
   if (typeof value === "string" && value.length > 0) {
-    if (value.length <= maxLength) return { value, truncated: false };
+    if (value.length <= maxLength && !hasForbiddenText(value)) {
+      return { value, truncated: false };
+    }
     return { value: null, truncated: true };
   }
   return { value: null, truncated: true };
@@ -93,8 +132,13 @@ function projectUsageResult(raw) {
   let truncated = false;
   if (raw.cost !== null && raw.cost !== undefined && !isPlainObject(raw.cost)) truncated = true;
   const cost = isPlainObject(raw.cost) ? raw.cost : {};
-  const field = (value) => {
-    const result = nonNegativeNumberResult(value);
+  const tokenField = (value) => {
+    const result = tokenCountResult(value);
+    if (result.truncated) truncated = true;
+    return result.value;
+  };
+  const costField = (value) => {
+    const result = nonNegativeFiniteResult(value);
     if (result.truncated) truncated = true;
     return result.value;
   };
@@ -108,13 +152,13 @@ function projectUsageResult(raw) {
   }
   return {
     usage: {
-      input: field(raw.input),
-      output: field(raw.output),
-      cacheRead: field(raw.cacheRead),
-      cacheWrite: field(raw.cacheWrite),
-      reasoning: field(raw.reasoning),
-      totalTokens: field(raw.totalTokens),
-      costTotal: field(cost.total),
+      input: tokenField(raw.input),
+      output: tokenField(raw.output),
+      cacheRead: tokenField(raw.cacheRead),
+      cacheWrite: tokenField(raw.cacheWrite),
+      reasoning: tokenField(raw.reasoning),
+      totalTokens: tokenField(raw.totalTokens),
+      costTotal: costField(cost.total),
       totalFromProvider,
     },
     truncated,
@@ -332,8 +376,8 @@ export function projectEntry(record) {
   const kind = RECOGNIZED_KIND_SET.has(rawKind) ? rawKind : "unknown";
   const unknownKind = kind === "unknown";
 
-  const timestamp = nonNegativeNumberResult(first ? first.timestamp : undefined);
-  const duration = nonNegativeNumberResult(first ? first.durationMs : undefined);
+  const timestamp = timestampResult(first ? first.timestamp : undefined);
+  const duration = nonNegativeFiniteResult(first ? first.durationMs : undefined);
   if (timestamp.truncated || duration.truncated) truncated = true;
   const entry = {
     id: id.value,
@@ -382,8 +426,8 @@ export function projectTask(record) {
       truncated = true;
     }
   }
-  const startedAt = nonNegativeNumberResult(record.startedAt);
-  const endedAt = nonNegativeNumberResult(record.endedAt);
+  const startedAt = timestampResult(record.startedAt);
+  const endedAt = timestampResult(record.endedAt);
   const abortRequested = optionalBooleanResult(record.abortRequested);
   const background = optionalBooleanResult(record.background);
   if (startedAt.truncated || endedAt.truncated || abortRequested.truncated || background.truncated) {

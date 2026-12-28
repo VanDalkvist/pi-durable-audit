@@ -106,6 +106,7 @@ export async function readThreadsFromHarness(harness, context, normalized, Usage
         parentId: null,
         present: false,
         completeness: "unknown",
+        truncation: { entries: false, entriesFields: false, unknownKind: false, tasks: false, ledger: false },
         entries: [],
         tasks: [],
         ledger: null,
@@ -125,28 +126,30 @@ export async function readThreadsFromHarness(harness, context, normalized, Usage
     const tasksFieldsTruncated = projectedTasks.some((projected) => projected.truncated);
     const ledgerState = await harness.snapshot(UsageDoc, item.id, context);
     const ledgerProjection = projectLedger(ledgerState);
-    const fieldsTruncated = entryResult.fieldsTruncated || parent.truncated || tasksFieldsTruncated;
+    const fieldsTruncated = entryResult.fieldsTruncated || parent.truncated;
+    const truncation = {
+      entries: entryResult.entriesTruncated,
+      entriesFields: fieldsTruncated,
+      unknownKind: entryResult.unknownKind,
+      tasks: item.tasksTruncated || tasksFieldsTruncated,
+      ledger: ledgerProjection.invalid || ledgerProjection.truncated,
+    };
 
     if (entryResult.entriesTruncated) issues.push(ISSUE_CODES.ENTRIES_TRUNCATED);
     if (item.tasksTruncated) issues.push(ISSUE_CODES.TASKS_TRUNCATED);
     if (entryResult.unknownKind) issues.push(ISSUE_CODES.UNKNOWN_ENTRY_KIND);
-    if (fieldsTruncated) issues.push(ISSUE_CODES.ENTRY_FIELDS_TRUNCATED);
+    if (fieldsTruncated || tasksFieldsTruncated) issues.push(ISSUE_CODES.ENTRY_FIELDS_TRUNCATED);
     if (ledgerProjection.invalid) issues.push(ISSUE_CODES.LEDGER_INVALID);
     if (ledgerProjection.truncated) issues.push(ISSUE_CODES.LEDGER_TRUNCATED);
 
-    const partial =
-      entryResult.entriesTruncated ||
-      item.tasksTruncated ||
-      entryResult.unknownKind ||
-      fieldsTruncated ||
-      ledgerProjection.invalid ||
-      ledgerProjection.truncated;
+    const partial = Object.values(truncation).some(Boolean);
     threads.push({
       id: item.idText,
       role,
       parentId: parent.parentId,
       present: true,
       completeness: partial ? "partial" : "complete",
+      truncation,
       entries: entryResult.entries,
       tasks,
       ledger: ledgerProjection.ledger,

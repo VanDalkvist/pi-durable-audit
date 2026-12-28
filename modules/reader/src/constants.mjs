@@ -6,7 +6,7 @@ export const PAGE_SIZE = 50;
 export const HARD_LIMITS = Object.freeze({
   maxThreads: 16,
   maxEntriesPerThread: 500,
-  maxTasksPerThread: 64,
+  maxTasksPerThread: 512,
 });
 
 export const ALLOWED_ROLES = Object.freeze(["main", "reviewer", "worker", "unknown"]);

@@ -17,7 +17,7 @@ Offline edge for `pi-durable-audit`. Turns explicitly selected Pi Durable 1.12.0
     threadIds: string[], // unique positive decimal Durable conversation ids; 1..min(16, limits.maxThreads)
     roles?: Record<string, "main" | "reviewer" | "worker" | "unknown">
   },
-  limits: { maxThreads: number, maxEntriesPerThread: number, maxTasksPerThread: number } // 1..16 / 1..500 / 1..64
+  limits: { maxThreads: number, maxEntriesPerThread: number, maxTasksPerThread: number } // 1..16 / 1..500 / 1..512
 }
 ```
 
@@ -33,7 +33,15 @@ Options and limits are validated by Effect Schema (strict object shape, excess p
 2. Copies the main file and, only when the header declares WAL mode and `-wal` exists as a regular file, the `-wal` bytes into a private `0700` temporary directory (`0600` files) under Effect Scope (`Effect.acquireRelease`), so the source snapshot and its sidecars are never opened by SQLite or modified.
 3. Opens the copy only through public Pi Durable 1.12.0 APIs: `openNodeSqliteDatabase(copy, { mode: "read-only" })` → `openStore(sqliteBackend(db), BACKGROUND_CONTEXT)` → `StoreStorage.open(store, "pi.harness.durable", BACKGROUND_CONTEXT)` → `Harness.open(storage, { models: createModels(), registry: createRegistry(), readOnly: true }, BACKGROUND_CONTEXT)`. Every resource (temp dir, DB, store, storage, harness) is released by Effect Scope on success and on failure.
 4. Reads allowlisted conversations, tasks and the `pi.usage` ledger; fork prefixes are excluded via `minEntryId = parent.at + 1`; entries stay in storage order (ascending id). Projection is a strict metadata-only allowlist: no message text, thinking, summaries, handoffs, tool arguments/results, error text, paths, secrets, provider/model keys or DB rows. Unknown record fields are ignored safely.
-5. `source.inputSha256` is the SHA-256 of the copied main file (hex) for supported frozen reads and `null` for unsupported results; `source.storeSchemaVersion` is always `"unknown"` (the public read path does not expose the store schema version).
+5. Strict fact types for valid ATIF: usage token counters (`input`, `output`, `cacheRead`, `cacheWrite`, `reasoning`, `totalTokens`) are finite non-negative safe integers — fractional, unsafe or negative values become `null` + `truncated` (`ENTRY_FIELDS_TRUNCATED`); `costTotal` and `durationMs` are finite non-negative numbers (floats allowed); entry `timestamp` and task `startedAt`/`endedAt` are finite non-negative safe integers in the four-digit RFC3339 year range `0..253402300799999`. Optional metadata strings (`toolCalls[].id/name`, `toolCallId`, `toolName`, `compaction.head`, `sectionKeys`, `toolsAdded`, `toolsRemoved`) accept spaces/whitespace but reject C0 controls (U+0000–U+001F), DEL (U+007F) and lone surrogates → `null` + `truncated`; required entry/task ids reject controls, lone surrogates and whitespace → safe `"unknown"` placeholder + `truncated` (overlong valid ids truncate to 64 chars).
+6. Every thread carries `truncation: { entries, entriesFields, unknownKind, tasks, ledger }` (all `false` for a missing/not-present thread):
+   - `entries` = entries cut at the entry limit;
+   - `entriesFields` = entry field truncation or invalid fork parent metadata;
+   - `unknownKind` = an unrecognized entry kind was mapped to `"unknown"`;
+   - `tasks` = tasks cut at the task limit or malformed task fields;
+   - `ledger` = invalid or truncated usage ledger.
+   Thread `completeness` remains the general summary (`partial` when any flag is true, `unknown` when not present, `complete` otherwise); consumers can use `truncation.tasks` to keep entry/usage/time facts observed when only tasks were cut at the 512 bound.
+7. `source.inputSha256` is the SHA-256 of the copied main file (hex) for supported frozen reads and `null` for unsupported results; `source.storeSchemaVersion` is always `"unknown"` (the public read path does not expose the store schema version).
 
 ## Classification
 

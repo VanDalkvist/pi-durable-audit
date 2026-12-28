@@ -67,13 +67,27 @@ test("option validation rejects malformed, oversized and extra shapes with safe 
   await expectError(baseOptions({ limits: { ...VALID_LIMITS, maxThreads: "4" } }), ["INVALID_OPTIONS"]);
   await expectError(baseOptions({ limits: { ...VALID_LIMITS, maxThreads: 17 } }), ["LIMIT_OUT_OF_RANGE"]);
   await expectError(baseOptions({ limits: { ...VALID_LIMITS, maxEntriesPerThread: 501 } }), ["LIMIT_OUT_OF_RANGE"]);
-  await expectError(baseOptions({ limits: { ...VALID_LIMITS, maxTasksPerThread: 65 } }), ["LIMIT_OUT_OF_RANGE"]);
+  await expectError(baseOptions({ limits: { ...VALID_LIMITS, maxTasksPerThread: 513 } }), ["LIMIT_OUT_OF_RANGE"]);
   await expectError(
     baseOptions({ allow: { threadIds: ["1", "2"] }, limits: { ...VALID_LIMITS, maxThreads: 1 } }),
     ["THREAD_LIMIT_EXCEEDED"],
   );
   const seventeen = Array.from({ length: 17 }, (_, index) => String(index + 1));
   await expectError(baseOptions({ allow: { threadIds: seventeen } }), ["THREAD_LIMIT_EXCEEDED"]);
+  const maxTasksBound = await (async () => {
+    try {
+      const result = await readFrozenSnapshot(
+        baseOptions({ limits: { ...VALID_LIMITS, maxTasksPerThread: 512 } }),
+      );
+      return result;
+    } catch (error) {
+      return error;
+    }
+  })();
+  assert.ok(
+    maxTasksBound instanceof PiDurableReaderError ? maxTasksBound.code === "SNAPSHOT_NOT_FOUND" : true,
+    "limit 512 is accepted by validation",
+  );
   const oversized = Array.from({ length: 5000 }, (_, index) => String(index + 1));
   await expectError(baseOptions({ allow: { threadIds: oversized } }), ["THREAD_LIMIT_EXCEEDED"]);
   await expectError(baseOptions({ mode: "live" }), ["INVALID_OPTIONS"]);

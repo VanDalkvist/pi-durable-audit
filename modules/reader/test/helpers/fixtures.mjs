@@ -544,6 +544,40 @@ export async function buildSyntheticSnapshot(dir, { name = "snapshot.sqlite" } =
   };
 }
 
+/** Builds a synthetic snapshot with many public-API tasks on two conversations. */
+export async function buildManyTasksSnapshot(dir, counts = [150, 80]) {
+  const dbPath = join(dir, "many-tasks.sqlite");
+  await cleanStoreFiles(dbPath);
+  const writer = await openWriter(dbPath);
+  const { harness } = writer;
+  const root = await harness.root(BACKGROUND_CONTEXT);
+  const other = await harness.createConversation({ ownership: { kind: "ownerless" } }, BACKGROUND_CONTEXT);
+  await harness.commit(async (tx) => {
+    for (let index = 0; index < counts[0]; index += 1) {
+      await tx.createTask(
+        SYNTHETIC_TASK,
+        { index, secret: CANARIES.taskInput },
+        { ownership: { kind: "conversation" }, conversationId: root.id, background: index % 2 === 0 },
+      );
+    }
+    for (let index = 0; index < counts[1]; index += 1) {
+      await tx.createTask(
+        SYNTHETIC_TASK,
+        { index, secret: CANARIES.taskInput },
+        { ownership: { kind: "conversation" }, conversationId: other.id, background: false },
+      );
+    }
+    return null;
+  }, BACKGROUND_CONTEXT);
+  await writer.close();
+  return {
+    dbPath,
+    rootId: String(root.id),
+    otherId: String(other.id),
+    counts,
+  };
+}
+
 /** Builds a WAL-mode store with an open writer and copies main + -wal bytes into a frozen snapshot dir. */
 export async function buildWalSnapshotFixture(sourceDir, snapshotDir) {
   const sourcePath = join(sourceDir, "live.sqlite");
