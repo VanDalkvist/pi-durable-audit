@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { makeTempDir, buildSyntheticWorkerSnapshot, removeTempDir, CANARIES } from "../integration/helpers.mjs";
+import { makeTempDir, buildSyntheticWorkerSnapshot, buildPagingSnapshot, removeTempDir, CANARIES } from "../integration/helpers.mjs";
 import { validateAtifAuditDocument, decodeAtifAuditDocument } from "../contract/index.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -14,11 +14,11 @@ const run = (args, options = {}) => spawnSync(process.execPath, [BIN, ...args], 
 test("help, version and schema are offline, stdout-only and exit 0", () => {
   const help = run(["--help"]);
   assert.equal(help.status, 0);
-  assert.match(help.stdout, /^pi-durable-audit 0\.2\.3/);
+  assert.match(help.stdout, /^pi-durable-audit 0\.3\.0/);
   assert.equal(help.stderr, "");
   const version = run(["--version"]);
   assert.equal(version.status, 0);
-  assert.equal(version.stdout.trim(), "0.2.3");
+  assert.equal(version.stdout.trim(), "0.3.0");
   const schema = run(["schema"]);
   assert.equal(schema.status, 0);
   assert.deepEqual(JSON.parse(schema.stdout), JSON.parse(readFileSync(join(HERE, "..", "contract", "atif-extension.schema.json"), "utf8")));
@@ -81,6 +81,70 @@ test("audit emits a valid ATIF v2.0 document from an explicit synthetic snapshot
       encoding: "utf8", input: readFileSync(join(HERE, "..", "contract", "fixtures", "narrow.atif.jsonl"), "utf8"),
     });
     assert.equal(viaStdin.status, 0);
+  } finally {
+    await removeTempDir(dir);
+  }
+});
+
+test("audit --paged/--continuation/--range emits bounded paging metadata and resumes deterministically", async () => {
+  const dir = await makeTempDir();
+  try {
+    const fixture = await buildPagingSnapshot(dir, { entries: 1200, tasks: 1100 });
+    const base = [
+      "audit", "--json", "--paged",
+      "--snapshot", fixture.dbPath,
+      "--thread", fixture.threadId,
+      "--role", `${fixture.threadId}=main`,
+      "--max-threads", "1", "--max-entries-per-thread", "500", "--max-tasks-per-thread", "512",
+    ];
+    const first = run(base);
+    assert.equal(first.status, 0, first.stderr);
+    assert.deepEqual(validateAtifAuditDocument(first.stdout), { ok: true });
+    const decoded = decodeAtifAuditDocument(first.stdout);
+    assert.equal(decoded.ok, true);
+    const audit = decoded.document.audit;
+    assert.equal(audit.paging.complete, false);
+    assert.match(audit.paging.continuation, /^[A-Za-z0-9_-]+$/u);
+    assert.equal(audit.paging.ledgerPolicy, "once-first-page");
+    assert.equal(audit.threads[0].window.entries.count, 500);
+    assert.equal(audit.threads[0].window.tasks.count, 512);
+    assert.equal(audit.threads[0].window.entries.observed, 500);
+    assert.equal(audit.threads[0].window.entries.missingReason, "more-pages");
+    assert.equal(audit.threads[0].window.ledger.included, true);
+    const baseNoPaged = base.filter((arg) => arg !== "--paged");
+    const second = run(baseNoPaged.slice(0, 2).concat([
+      "--continuation", audit.paging.continuation,
+      ...baseNoPaged.slice(2),
+    ]));
+    assert.equal(second.status, 0, second.stderr);
+    const decoded2 = decodeAtifAuditDocument(second.stdout);
+    assert.equal(decoded2.ok, true);
+    const audit2 = decoded2.document.audit;
+    assert.equal(audit2.threads[0].window.entries.observed, 1000);
+    assert.equal(audit2.threads[0].window.tasks.observed, 1024);
+    assert.equal(audit2.threads[0].window.ledger.included, false);
+    assert.equal(audit2.paging.sourceId, audit.paging.sourceId);
+
+    const ranged = run([
+      "audit", "--json",
+      "--snapshot", fixture.dbPath,
+      "--thread", fixture.threadId,
+      "--role", `${fixture.threadId}=main`,
+      "--max-threads", "1", "--max-entries-per-thread", "500", "--max-tasks-per-thread", "512",
+      "--range", `${fixture.threadId}:entries:${fixture.ids[497]}:${fixture.ids[502]}`,
+      "--range", `${fixture.threadId}:tasks:20000:20002`,
+    ]);
+    assert.equal(ranged.status, 0, ranged.stderr);
+    const rangedAudit = decodeAtifAuditDocument(ranged.stdout);
+    assert.equal(rangedAudit.ok, true);
+    assert.equal(rangedAudit.document.audit.threads[0].window.entries.count, 5);
+    assert.equal(rangedAudit.document.audit.threads[0].window.entries.missingReason, "range-end");
+    assert.equal(rangedAudit.document.audit.threads[0].window.tasks.count, 2);
+    assert.equal(rangedAudit.document.audit.paging.continuation, null);
+
+    const bad = run([...base.filter((arg) => arg !== "--paged"), "--continuation", audit.paging.continuation, "--range", `${fixture.threadId}:entries:*:*`]);
+    assert.equal(bad.status, 2);
+    assert.deepEqual(JSON.parse(bad.stderr), { error: { code: "conflicting_paging_options" } });
   } finally {
     await removeTempDir(dir);
   }

@@ -14,6 +14,8 @@ const SAFE_MESSAGES = Object.freeze({
   [ERROR_CODES.THREAD_LIMIT_EXCEEDED]: "Allowed threads exceed the thread limit",
   [ERROR_CODES.LIMIT_OUT_OF_RANGE]: "Limit is outside the allowed range",
   [ERROR_CODES.PI_DURABLE_UNAVAILABLE]: "Pi Durable public modules are unavailable",
+  [ERROR_CODES.INVALID_CONTINUATION]: "Invalid paging continuation",
+  [ERROR_CODES.CONTINUATION_MISMATCH]: "Paging continuation does not match the source or allowlist",
   [ERROR_CODES.READ_FAILED]: "Snapshot could not be read",
 });
 

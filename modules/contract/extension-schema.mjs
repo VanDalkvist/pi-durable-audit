@@ -43,9 +43,13 @@ const Usage = named("UsageFacts", S.Struct({
 const ToolCall = named("ToolCallFact", S.Struct({
   id: printable(128), name: printable(128),
 }));
+const nestedCount = S.Finite.check(S.isMultipleOf(1), S.isGreaterThanOrEqualTo(0), S.isLessThanOrEqualTo(10000));
+const NestedSource = S.Literals(["nestedCalls", "details.calls", "both", "unknown"]);
 const Nested = named("NestedFact", S.Struct({
-  present: S.Boolean, complete: S.NullOr(S.Boolean),
-  count: S.Finite.check(S.isMultipleOf(1), S.isGreaterThanOrEqualTo(0), S.isLessThanOrEqualTo(10000)),
+  present: S.Boolean, complete: S.NullOr(S.Boolean), count: nestedCount,
+  okCount: S.optionalKey(nestedCount), errorCount: S.optionalKey(nestedCount),
+  incompleteCallCount: S.optionalKey(nestedCount), unknownStatusCount: S.optionalKey(nestedCount),
+  source: S.optionalKey(NestedSource), ambiguous: S.optionalKey(S.Boolean), malformed: S.optionalKey(S.Boolean),
 }));
 const baseEntryFields = {
   id: S.String.check(S.isPattern(/^\S{1,64}$/u)),
@@ -55,7 +59,13 @@ const baseEntryFields = {
 };
 const entryCommon = (kind) => S.Struct({ ...baseEntryFields, kind: S.Literal(kind) });
 const EntryUser = named("EntryUser", entryCommon("pi.user"));
-const EntryHarnessInput = named("EntryHarnessInput", entryCommon("pi.harness.input"));
+const InputAuthorKind = S.Literals(["person", "agent", "subagent", "conversation", "plugin", "unknown"]);
+const EntryHarnessInput = named("EntryHarnessInput", S.Struct({
+  ...baseEntryFields, kind: S.Literal("pi.harness.input"),
+  authorKind: S.optionalKey(InputAuthorKind), authorMain: S.optionalKey(S.Boolean),
+  authorOutcome: S.optionalKey(S.NullOr(S.Literals(["answered", "failed", "stopped"]))),
+  authorConversationId: S.optionalKey(S.NullOr(token(64))),
+}));
 const EntryUnknown = named("EntryUnknown", entryCommon("unknown"));
 const EntryAssistant = named("EntryAssistant", S.Struct({
   ...baseEntryFields, kind: S.Literal("pi.assistant"),
@@ -117,6 +127,7 @@ export const BoundsSchema = named("AuditBounds", S.Struct({
 
 const ThreadRef = named("ThreadRef", S.Struct({
   id: token(64), role: S.Literals(THREAD_ROLES), parentId: S.NullOr(token(64)),
+  ownerConversationId: S.optionalKey(S.NullOr(token(64))),
   present: S.Boolean, completeness: S.Literals(COMPLETENESS),
 }));
 
@@ -129,7 +140,8 @@ export const PhaseFactsSchema = named("PhaseFacts", S.Struct({
   endStatus: S.Literals(PHASE_END_STATUSES),
   startTimestamp: nullableNonneg, endTimestamp: nullableNonneg, durationMs: nullableNonneg,
   completeness: S.Literals(COMPLETENESS),
-  method: S.Literal("input-to-first-final-stop-v1"), basis: S.Literal("derived"),
+  method: S.Union([S.Literal("input-to-first-final-stop-v1"), S.Literal("task-input-to-first-final-stop-v1")], { mode: "oneOf" }),
+  basis: S.Literal("derived"),
 }));
 
 const MetricValue = named("MetricValue", S.Union([
@@ -166,6 +178,31 @@ export const MetricFactSchema = named("MetricFact", S.Struct({
 }));
 const Metrics = S.Array(MetricFactSchema).check(S.isMaxLength(4096));
 
+
+const decimalId = S.String.check(S.isPattern(/^[0-9]{1,16}$/u));
+const WindowDomain = named("AuditWindowDomain", S.Struct({
+  after: S.NullOr(decimalId), upTo: S.NullOr(decimalId),
+  firstId: S.NullOr(S.String.check(S.isPattern(/^\S{1,64}$/u))),
+  lastId: S.NullOr(S.String.check(S.isPattern(/^\S{1,64}$/u))),
+  count: S.Finite.check(S.isMultipleOf(1), S.isGreaterThanOrEqualTo(0)),
+  hasMore: S.Boolean, complete: S.Boolean, nextAfter: S.NullOr(decimalId),
+  observed: S.Finite.check(S.isMultipleOf(1), S.isGreaterThanOrEqualTo(0)),
+  rangeComplete: S.Boolean, threadComplete: S.Boolean,
+  total: S.NullOr(S.Finite.check(S.isMultipleOf(1), S.isGreaterThanOrEqualTo(0))),
+  missing: S.NullOr(S.Finite.check(S.isMultipleOf(1), S.isGreaterThanOrEqualTo(0))),
+  missingReason: S.Literals(["none", "more-pages", "range-end", "unknown"]),
+}));
+export const ThreadWindowSchema = named("AuditThreadWindow", S.Struct({
+  entries: WindowDomain, tasks: WindowDomain, ledger: S.Struct({ included: S.Boolean }),
+}));
+export const PagingMetaSchema = named("AuditPagingMeta", S.Struct({
+  version: S.Literal(1),
+  sourceId: S.NullOr(digest),
+  continuation: S.NullOr(S.String.check(S.isPattern(/^[A-Za-z0-9_-]{1,60000}$/u))),
+  complete: S.Boolean,
+  ledgerPolicy: S.Literal("once-first-page"),
+}));
+
 export const DocumentExtensionSchema = named("AuditDocumentExtension", S.Struct({
   formatVersion: S.Literal(1),
   status: S.Literals(DOCUMENT_STATUS),
@@ -173,6 +210,7 @@ export const DocumentExtensionSchema = named("AuditDocumentExtension", S.Struct(
   source: SourceSchema,
   bounds: BoundsSchema,
   metrics: Metrics,
+  paging: S.optionalKey(PagingMetaSchema),
 }));
 export const TruncationSchema = named("AuditTruncation", S.Struct({
   entries: S.Boolean, entriesFields: S.Boolean, unknownKind: S.Boolean, tasks: S.Boolean, ledger: S.Boolean,
@@ -180,7 +218,9 @@ export const TruncationSchema = named("AuditTruncation", S.Struct({
 export const ThreadExtensionSchema = named("AuditThreadExtension", S.Struct({
   thread: ThreadRef,
   truncation: TruncationSchema,
+  window: S.optionalKey(ThreadWindowSchema),
   phases: S.Array(PhaseFactsSchema).check(S.isMaxLength(MAX_BOUNDS.maxPhasesPerThread)),
+  inputPhases: S.optionalKey(S.Array(PhaseFactsSchema).check(S.isMaxLength(MAX_BOUNDS.maxPhasesPerThread))),
   metrics: Metrics,
   entries: S.Array(EntryFactsSchema).check(S.isMaxLength(MAX_BOUNDS.maxEntriesPerThread)),
   tasks: S.Array(TaskFactsSchema).check(S.isMaxLength(MAX_BOUNDS.maxTasksPerThread)),

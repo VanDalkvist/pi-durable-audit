@@ -1,0 +1,224 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { makeTempDir, buildPagingSnapshot, buildSyntheticWorkerSnapshot, removeTempDir } from "./helpers.mjs";
+import { readFrozenSnapshot, mergePagedInputs, PiDurableReaderError } from "../reader/index.mjs";
+import { computeMetrics } from "../metrics/index.mjs";
+import { canonicalJson, validateAtifAuditDocument, decodeAtifAuditDocument } from "../contract/index.mjs";
+import { encodeAuditAtif } from "../contract/encode.mjs";
+
+const fileHash = (p) => createHash("sha256").update(readFileSync(p)).digest("hex");
+const metric = (cells, id) => cells.find((c) => c.id === id);
+
+async function readAllPages(options) {
+  const pages = [];
+  let paging = {};
+  for (let guard = 0; guard < 50; guard += 1) {
+    const page = await readFrozenSnapshot({ ...options, paging });
+    pages.push(page);
+    if (page.paging.continuation === null) return pages;
+    paging = { continuation: page.paging.continuation };
+  }
+  throw new Error("paging did not terminate");
+}
+
+test("bounded paging entries/tasks: multi-page coverage, continuation, source identity, ledger once and boundary pairs/phases", async () => {
+  const dir = await makeTempDir();
+  try {
+    const fixture = await buildPagingSnapshot(dir, { entries: 1200, tasks: 1100 });
+    const beforeHash = fileHash(fixture.dbPath);
+    const options = {
+      snapshotPath: fixture.dbPath,
+      allow: { threadIds: [fixture.threadId], roles: { [fixture.threadId]: "main" } },
+      limits: { maxThreads: 1, maxEntriesPerThread: 500, maxTasksPerThread: 512 },
+      paging: {},
+    };
+    const page1 = await readFrozenSnapshot(options);
+    assert.equal(page1.status, "partial");
+    assert.equal(page1.source.inputSha256, beforeHash);
+    assert.equal(page1.paging.version, 1);
+    assert.equal(page1.paging.sourceId, beforeHash);
+    assert.equal(page1.paging.complete, false);
+    assert.equal(page1.paging.ledgerPolicy, "once-first-page");
+    assert.match(page1.paging.continuation, /^[A-Za-z0-9_-]+$/u);
+    const t1 = page1.threads[0];
+    assert.equal(t1.entries.length, 500);
+    assert.equal(t1.tasks.length, 512);
+    assert.equal(t1.ledger !== null, true, "ledger included once on first page");
+    assert.equal(t1.window.ledger.included, true);
+    assert.deepEqual(
+      [t1.window.entries.count, t1.window.entries.hasMore, t1.window.entries.complete, t1.window.entries.observed, t1.window.entries.total, t1.window.entries.missing, t1.window.entries.missingReason],
+      [500, true, false, 500, null, null, "more-pages"],
+    );
+    assert.equal(t1.window.entries.firstId, fixture.ids[0]);
+    assert.equal(t1.window.entries.lastId, fixture.boundaryCallId);
+    assert.equal(t1.window.entries.nextAfter, fixture.boundaryCallId);
+    assert.deepEqual(
+      [t1.window.tasks.count, t1.window.tasks.hasMore, t1.window.tasks.observed, t1.window.tasks.missingReason],
+      [512, true, 512, "more-pages"],
+    );
+    assert.equal(t1.truncation.entries, true);
+    assert.equal(t1.truncation.tasks, true);
+
+    // Same page read is byte-identical and source stays untouched.
+    const repeat = await readFrozenSnapshot(options);
+    assert.deepEqual(repeat, page1);
+    assert.equal(fileHash(fixture.dbPath), beforeHash);
+
+    const page2 = await readFrozenSnapshot({ ...options, paging: { continuation: page1.paging.continuation } });
+    const t2 = page2.threads[0];
+    assert.equal(t2.entries.length, 500);
+    assert.equal(t2.entries[0].id, fixture.boundaryResultId, "result continues after boundary call in next page");
+    assert.equal(t2.tasks.length, 512);
+    assert.equal(t2.ledger, null);
+    assert.equal(t2.window.ledger.included, false);
+    assert.equal(t2.window.entries.after, fixture.boundaryCallId);
+    assert.equal(t2.window.entries.observed, 1000);
+    assert.equal(t2.window.tasks.observed, 1024);
+    assert.equal(page2.paging.continuation !== null, true);
+
+    const page3 = await readFrozenSnapshot({ ...options, paging: { continuation: page2.paging.continuation } });
+    const t3 = page3.threads[0];
+    assert.equal(t3.entries.length, 200);
+    assert.equal(t3.tasks.length, 76);
+    assert.equal(page3.paging.continuation, null);
+    assert.equal(page3.paging.complete, true);
+    assert.equal(t3.window.entries.count, 200);
+    assert.equal(t3.window.entries.complete, true);
+    assert.equal(t3.window.entries.threadComplete, true);
+    assert.equal(t3.window.entries.observed, 1200);
+    assert.equal(t3.window.entries.total, 1200);
+    assert.equal(t3.window.entries.missing, 0);
+    assert.equal(t3.window.entries.missingReason, "none");
+    assert.equal(t3.window.tasks.count, 76);
+    assert.equal(t3.window.tasks.complete, true);
+    assert.equal(t3.window.tasks.threadComplete, true);
+    assert.equal(t3.window.tasks.observed, 1100);
+    assert.equal(t3.window.tasks.total, 1100);
+    assert.equal(t3.window.tasks.missing, 0);
+    assert.equal(t3.ledger, null);
+    assert.equal(fileHash(fixture.dbPath), beforeHash);
+
+    // Merge pages: lossless, duplicate-free, ledger once, boundary pair and phase reconciled.
+    const merged = mergePagedInputs([page1, page2, page3]);
+    assert.equal(merged.paging.complete, true);
+    assert.equal(merged.paging.continuation, null);
+    assert.equal(merged.status, "ok");
+    assert.deepEqual(merged.issues, []);
+    const mt = merged.threads[0];
+    assert.equal(mt.entries.length, 1200);
+    assert.equal(new Set(mt.entries.map((e) => e.id)).size, 1200);
+    assert.deepEqual(mt.entries.map((e) => e.id), fixture.ids);
+    assert.equal(mt.tasks.length, 1100);
+    assert.equal(new Set(mt.tasks.map((t) => t.id)).size, 1100);
+    assert.deepEqual(mt.ledger, page1.threads[0].ledger);
+    assert.equal(mt.window.entries.threadComplete, true);
+    assert.equal(mt.window.entries.observed, 1200);
+    assert.equal(mt.window.tasks.observed, 1100);
+    assert.equal(mt.completeness, "complete");
+    assert.deepEqual(mt.truncation, { entries: false, entriesFields: false, unknownKind: false, tasks: false, ledger: false });
+
+    const facts = computeMetrics(merged);
+    assert.equal(facts.status, "ok");
+    assert.deepEqual(facts.issues, []);
+    const cells = facts.metrics;
+    assert.equal(metric(cells, "thread:1:entries.total").value, 1200);
+    assert.equal(metric(cells, "thread:1:entries.total").state, "observed");
+    assert.equal(metric(cells, "thread:1:tasks.total").value, 1100);
+    assert.equal(metric(cells, "thread:1:toolCalls.total").value, 2);
+    assert.equal(metric(cells, "thread:1:toolPairs.matched").value, 2, "boundary call/result pair matched across pages");
+    assert.equal(metric(cells, "thread:1:toolPairs.unmatchedCalls").value, 0);
+    assert.equal(metric(cells, "thread:1:toolPairs.orphanResults").value, 0);
+    assert.equal(metric(cells, "thread:1:tokens.totalTokens").value, fixture.expectedTokens);
+    assert.equal(metric(cells, "thread:1:ledger.models.totalTokens").value, fixture.expectedLedgerTokens, "ledger counted once");
+    assert.equal(metric(cells, "thread:1:ledger.present").value, true);
+    const phase = facts.threads[0].phases[0];
+    assert.equal(phase.endStatus, "final-stop");
+    assert.equal(phase.endEntryId, fixture.phaseEndId);
+    assert.equal(phase.startTimestamp, 1000);
+    assert.equal(phase.endTimestamp, 8200);
+    assert.equal(phase.durationMs, fixture.expectedPhaseDurationMs, "phase spans page boundary");
+    assert.equal(phase.completeness, "complete");
+
+    // Different page sizes produce identical facts (boundary independent).
+    const smallPages = await readAllPages({
+      ...options,
+      limits: { maxThreads: 1, maxEntriesPerThread: 250, maxTasksPerThread: 400 },
+    });
+    assert.ok(smallPages.length >= 4);
+    const mergedSmall = mergePagedInputs(smallPages);
+    const factsSmall = computeMetrics(mergedSmall);
+    assert.equal(canonicalJson(factsSmall.metrics), canonicalJson(facts.metrics));
+    assert.deepEqual(factsSmall.issues, facts.issues);
+    assert.deepEqual(factsSmall.threads, facts.threads);
+
+    // Explicit bounded ranges: after/upTo honored, range-complete but thread partial with explicit reason.
+    const pageRange = await readFrozenSnapshot({
+      ...options,
+      paging: {
+        ranges: {
+          [fixture.threadId]: {
+            entries: { after: fixture.ids[497], upTo: fixture.ids[502] },
+            tasks: { after: "20000", upTo: "20002" },
+          },
+        },
+      },
+    });
+    const wr = pageRange.threads[0].window;
+    assert.equal(wr.entries.count, 5);
+    assert.equal(wr.entries.firstId, fixture.ids[498]);
+    assert.equal(wr.entries.lastId, fixture.ids[502]);
+    assert.equal(wr.entries.after, fixture.ids[497]);
+    assert.equal(wr.entries.upTo, fixture.ids[502]);
+    assert.equal(wr.entries.complete, true);
+    assert.equal(wr.entries.rangeComplete, true);
+    assert.equal(wr.entries.threadComplete, false);
+    assert.equal(wr.entries.missingReason, "range-end");
+    assert.equal(wr.tasks.count, 2);
+    assert.equal(wr.tasks.firstId, "20001");
+    assert.equal(wr.tasks.lastId, "20002");
+    assert.equal(wr.tasks.threadComplete, false);
+    assert.equal(pageRange.paging.continuation, null);
+    assert.equal(pageRange.paging.complete, true);
+
+    // Invalid / mismatched continuations fail safely without echoing tokens.
+    await assert.rejects(
+      () => readFrozenSnapshot({ ...options, paging: { continuation: "!!not-a-token!!" } }),
+      (error) => error instanceof PiDurableReaderError && error.code === "INVALID_CONTINUATION",
+    );
+    await assert.rejects(
+      () => readFrozenSnapshot({ ...options, paging: { continuation: page1.paging.continuation, ranges: {} } }),
+      (error) => error instanceof PiDurableReaderError && error.code === "INVALID_OPTIONS",
+    );
+    const otherDir = await makeTempDir();
+    try {
+      const other = await buildSyntheticWorkerSnapshot(otherDir);
+      await assert.rejects(
+        () => readFrozenSnapshot({
+          snapshotPath: other.dbPath,
+          allow: { threadIds: [String(other.mainId)], roles: { [String(other.mainId)]: "main" } },
+          limits: { maxThreads: 1, maxEntriesPerThread: 100, maxTasksPerThread: 100 },
+          paging: { continuation: page1.paging.continuation },
+        }),
+        (error) => error instanceof PiDurableReaderError && error.code === "CONTINUATION_MISMATCH",
+      );
+    } finally {
+      await removeTempDir(otherDir);
+    }
+    // Each bounded page is a valid ATIF document carrying additive window/paging metadata.
+    for (const page of [page1, page2, page3]) {
+      const pageFacts = computeMetrics(page);
+      const pageNdjson = encodeAuditAtif(page, pageFacts);
+      assert.equal(validateAtifAuditDocument(pageNdjson).ok, true);
+      const decodedPage = decodeAtifAuditDocument(pageNdjson);
+      assert.equal(decodedPage.ok, true);
+      assert.equal(decodedPage.document.audit.paging.continuation, page.paging.continuation);
+      assert.equal(decodedPage.document.audit.paging.ledgerPolicy, "once-first-page");
+      assert.equal(decodedPage.document.audit.threads[0].window.ledger.included, page.threads[0].window.ledger.included);
+      assert.equal(decodedPage.document.audit.threads[0].window.entries.observed, page.threads[0].window.entries.observed);
+    }
+  } finally {
+    await removeTempDir(dir);
+  }
+});

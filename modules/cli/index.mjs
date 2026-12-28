@@ -24,8 +24,11 @@ audit options:
   --thread <id>                  allowlisted conversation id (repeatable)
   --role <id=role>               role for an allowlisted thread: main|reviewer|worker|unknown
   --max-threads <n>              1..16 (required bound)
-  --max-entries-per-thread <n>   1..500 (required bound)
-  --max-tasks-per-thread <n>     1..512 (required bound)
+  --max-entries-per-thread <n>   1..500 (required page bound)
+  --max-tasks-per-thread <n>     1..512 (required page bound)
+  --paged                        enable bounded paging mode (window/coverage/continuation metadata)
+  --continuation <token>         resume a paged read from a previous continuation token
+  --range <thread>:<entries|tasks>:<after|*>:<upTo|*>  explicit safe range (repeatable)
   --json                         emit only the ATIF v2.0 NDJSON document on stdout (same as default)
 
 Output: ATIF v2.0 trajectories NDJSON on stdout; diagnostics on stderr. Exit 0 when a document is produced
@@ -43,6 +46,9 @@ export function parseAuditArgs(argv) {
   let snapshot;
   let json = false;
   let help = false;
+  let paged = false;
+  let continuation;
+  const ranges = {};
   const threads = [];
   const roles = {};
   let maxThreads;
@@ -58,6 +64,7 @@ export function parseAuditArgs(argv) {
     const raw = argv[i];
     if (raw === "--help" || raw === "-h") { help = true; continue; }
     if (raw === "--json") { json = true; continue; }
+    if (raw === "--paged") { paged = true; continue; }
     if (!raw.startsWith("--")) throw usage("unexpected_argument");
     const eq = raw.indexOf("=");
     const flag = eq === -1 ? raw : raw.slice(0, eq);
@@ -74,6 +81,30 @@ export function parseAuditArgs(argv) {
       const id = taken.value.slice(0, sep);
       if (Object.hasOwn(roles, id)) throw usage("duplicate_role");
       roles[id] = taken.value.slice(sep + 1);
+      continue;
+    }
+    if (flag === "--continuation") {
+      if (seen.has("--continuation")) throw usage("duplicate_option");
+      seen.add("--continuation");
+      const taken = takeValue(i, inline); i = taken.next;
+      if (!/^[A-Za-z0-9_-]{1,60000}$/u.test(taken.value)) throw usage("invalid_continuation");
+      continuation = taken.value;
+      continue;
+    }
+    if (flag === "--range") {
+      const taken = takeValue(i, inline); i = taken.next;
+      const parts = taken.value.split(":");
+      if (parts.length !== 4) throw usage("invalid_range");
+      const [threadId, domain, afterRaw, upToRaw] = parts;
+      if (!/^[1-9][0-9]{0,15}$/u.test(threadId) || !["entries", "tasks"].includes(domain)) throw usage("invalid_range");
+      if (!/^[0-9]{1,16}$/u.test(afterRaw) && afterRaw !== "*") throw usage("invalid_range");
+      if (!/^[0-9]{1,16}$/u.test(upToRaw) && upToRaw !== "*") throw usage("invalid_range");
+      if (ranges[threadId]?.[domain] !== undefined) throw usage("duplicate_range");
+      if (ranges[threadId] === undefined) ranges[threadId] = {};
+      ranges[threadId][domain] = {
+        after: afterRaw === "*" ? null : afterRaw,
+        upTo: upToRaw === "*" ? null : upToRaw,
+      };
       continue;
     }
     if (flag === "--snapshot" || flag === "--max-threads" || flag === "--max-entries-per-thread" || flag === "--max-tasks-per-thread") {
@@ -95,14 +126,25 @@ export function parseAuditArgs(argv) {
   }
   if (help) return { help: true };
   if (typeof snapshot !== "string" || snapshot.length === 0 || threads.length === 0) throw usage("missing_required_option");
+  if (continuation !== undefined && Object.keys(ranges).length > 0) throw usage("conflicting_paging_options");
+  if (continuation !== undefined && paged) throw usage("conflicting_paging_options");
   const allow = { threadIds: threads };
   if (Object.keys(roles).length > 0) allow.roles = roles;
+  let paging;
+  if (continuation !== undefined) paging = { continuation };
+  else if (paged || Object.keys(ranges).length > 0) {
+    for (const threadId of Object.keys(ranges)) {
+      if (!threads.includes(threadId)) throw usage("invalid_range");
+    }
+    paging = { ranges };
+  }
   return {
     json,
     options: {
       snapshotPath: snapshot,
       allow,
       limits: { maxThreads, maxEntriesPerThread, maxTasksPerThread },
+      ...(paging === undefined ? {} : { paging }),
     },
   };
 }

@@ -16,9 +16,16 @@ These files are synthetic only. No real database, session, prompt, path or secre
 ## Expected results
 
 - Public decoder `validateAtifAuditDocument` / `decodeAtifAuditDocument`:
-  - positive: `{ ok: true }`, decoded `audit` with phases `phase-1`/`phase-2`, 125 thread/phase metric facts and 44 total metric facts (169 facts total);
+  - positive: `{ ok: true }`, decoded `audit` with phases `phase-1`/`phase-2` and legacy `inputPhases` `phase-1`/`phase-2`, 155 thread/phase metric facts and 54 total metric facts (209 facts total);
   - negative: `{ ok: false, findings: [{code:"schema-violation",line:1},{code:"non-inclusive-tokens",line:4},{code:"non-contiguous-step-id",line:6}] }`, no canary in findings.
 - Official ATIF Python CLI 2.0.0 (`harbor-framework/atif` commit `8fae085020bd737a3fc712cfbcae032cb8433c49`), strict validation:
   `uv run --python 3.12 --with 'atif[cli]==2.0.0' atif validate --strict --json narrow.atif.jsonl` -> 0 findings;
   negative -> findings `unknown-field`, `non-inclusive-tokens`, `non-contiguous-step-id`.
 - Unsupported snapshots still produce a valid single-line ATIF document with `audit.status = "unsupported"` (also 0 official findings).
+
+Current synthetic fixture digests (SHA-256):
+- `narrow.atif.jsonl`: `831bb30ba6aeac3dcfda811dd4b121bfcb12decaf572eb0d2fa3165155d8a0a1`
+- `narrow-negative.atif.jsonl`: `77b1b10d244db30f259cb625036a7f59a88189793a3f426864b6bdebac9cbef9`
+- `narrow-system-section.atif.jsonl`: `5f976666f1658270c782d60dd6c4f4235d070db63adf71e42893ce92610d63e6`
+- `narrow-chronology-positive.atif.jsonl`: `e1aaaaee596371eea23ba6b0b72d7041281dd93e1256bcb791c526f01566396d`
+- `narrow-chronology-negative.atif.jsonl`: `7432363f145a7235116ef04d6540059b1d7b655322b9dbab6d3d107e62b593ca`

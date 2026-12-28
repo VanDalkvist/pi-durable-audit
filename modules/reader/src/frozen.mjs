@@ -12,7 +12,7 @@ import {
   classifyReadError,
 } from "./errors.mjs";
 import { validateFrozenOptions } from "./options.mjs";
-import { assembleResult, buildUnsupportedResult, readThreadsFromHarness } from "./reading.mjs";
+import { assembleResult, buildUnsupportedResult, readThreadsFromHarness, readThreadsFromHarnessPaged } from "./reading.mjs";
 
 const SOURCE_KIND = "pi-roam-worker-snapshot";
 const SQLITE_MAGIC = "SQLite format 3\u0000";
@@ -266,8 +266,11 @@ export async function readFrozenSnapshot(options) {
           ),
         (value) => value.close(context),
       );
+      const paged = normalized.paging !== undefined;
       const read = yield* Effect.tryPromise({
-        try: () => readThreadsFromHarness(harness, context, normalized, sdk.UsageDoc),
+        try: () => (paged
+          ? readThreadsFromHarnessPaged(harness, context, normalized, sdk.UsageDoc, inputSha256)
+          : readThreadsFromHarness(harness, context, normalized, sdk.UsageDoc)),
         catch: (error) => classifyReadError(error),
       });
       return assembleResult({
@@ -281,6 +284,7 @@ export async function readFrozenSnapshot(options) {
         },
         threads: read.threads,
         issues: read.issues,
+        ...(read.paging === undefined ? {} : { paging: read.paging }),
       });
     }),
   );

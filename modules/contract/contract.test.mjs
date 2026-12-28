@@ -165,3 +165,27 @@ test("system prompt entries expose structural sectionCount only, never sectionKe
     sectionCount: 2, toolsAdded: ["bash"], toolsRemoved: ["oldTool"],
   });
 });
+
+test("additive 0.3.0 fields: 0.2.3-shaped documents without new optional fields still validate and decode", () => {
+  const records = POSITIVE.trim().split("\n").map((line) => JSON.parse(line));
+  const ns = ATIF_AUDIT_EXTENSION_NAMESPACE;
+  for (const record of records) {
+    if (record.type === "meta") {
+      delete record.meta.extensions[ns].paging;
+    }
+    if (record.type === "trajectory") {
+      const ext = record.trajectory.extensions[ns];
+      delete ext.thread.ownerConversationId;
+      delete ext.inputPhases;
+      delete ext.window;
+      for (const phase of ext.phases) assert.equal(phase.method, "input-to-first-final-stop-v1");
+    }
+  }
+  const oldShaped = records.map((r) => canonicalJson(r)).join("\n") + "\n";
+  assert.deepEqual(validateAtifAuditDocument(oldShaped), { ok: true });
+  const decoded = decodeAtifAuditDocument(oldShaped);
+  assert.equal(decoded.ok, true);
+  assert.equal("paging" in decoded.document.audit, false);
+  assert.equal("window" in decoded.document.audit.threads[0], false);
+  assert.equal("inputPhases" in decoded.document.audit.threads[0], false);
+});

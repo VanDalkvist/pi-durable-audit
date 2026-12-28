@@ -384,6 +384,56 @@
       ],
       "additionalProperties": false
     },
+    "AuditPagingMeta": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "number",
+          "enum": [
+            1
+          ]
+        },
+        "sourceId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "continuation": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,60000}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "ledgerPolicy": {
+          "type": "string",
+          "enum": [
+            "once-first-page"
+          ]
+        }
+      },
+      "required": [
+        "version",
+        "sourceId",
+        "continuation",
+        "complete",
+        "ledgerPolicy"
+      ],
+      "additionalProperties": false
+    },
     "AuditDocumentExtension": {
       "type": "object",
       "properties": {
@@ -420,6 +470,9 @@
             "$ref": "#/$defs/MetricFact"
           },
           "maxItems": 4096
+        },
+        "paging": {
+          "$ref": "#/$defs/AuditPagingMeta"
         }
       },
       "required": [
@@ -450,6 +503,18 @@
           ]
         },
         "parentId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ownerConversationId": {
           "anyOf": [
             {
               "type": "string",
@@ -505,6 +570,167 @@
         "entries",
         "entriesFields",
         "unknownKind",
+        "tasks",
+        "ledger"
+      ],
+      "additionalProperties": false
+    },
+    "AuditWindowDomain": {
+      "type": "object",
+      "properties": {
+        "after": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9]{1,16}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "upTo": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9]{1,16}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "firstId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\S{1,64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lastId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\S{1,64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "count": {
+          "type": "number",
+          "multipleOf": 1,
+          "minimum": 0
+        },
+        "hasMore": {
+          "type": "boolean"
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "nextAfter": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9]{1,16}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observed": {
+          "type": "number",
+          "multipleOf": 1,
+          "minimum": 0
+        },
+        "rangeComplete": {
+          "type": "boolean"
+        },
+        "threadComplete": {
+          "type": "boolean"
+        },
+        "total": {
+          "anyOf": [
+            {
+              "type": "number",
+              "multipleOf": 1,
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "missing": {
+          "anyOf": [
+            {
+              "type": "number",
+              "multipleOf": 1,
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "missingReason": {
+          "type": "string",
+          "enum": [
+            "none",
+            "more-pages",
+            "range-end",
+            "unknown"
+          ]
+        }
+      },
+      "required": [
+        "after",
+        "upTo",
+        "firstId",
+        "lastId",
+        "count",
+        "hasMore",
+        "complete",
+        "nextAfter",
+        "observed",
+        "rangeComplete",
+        "threadComplete",
+        "total",
+        "missing",
+        "missingReason"
+      ],
+      "additionalProperties": false
+    },
+    "AuditThreadWindow": {
+      "type": "object",
+      "properties": {
+        "entries": {
+          "$ref": "#/$defs/AuditWindowDomain"
+        },
+        "tasks": {
+          "$ref": "#/$defs/AuditWindowDomain"
+        },
+        "ledger": {
+          "type": "object",
+          "properties": {
+            "included": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "included"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "entries",
         "tasks",
         "ledger"
       ],
@@ -592,9 +818,19 @@
           ]
         },
         "method": {
-          "type": "string",
-          "enum": [
-            "input-to-first-final-stop-v1"
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "input-to-first-final-stop-v1"
+              ]
+            },
+            {
+              "type": "string",
+              "enum": [
+                "task-input-to-first-final-stop-v1"
+              ]
+            }
           ]
         },
         "basis": {
@@ -737,6 +973,47 @@
           "type": "string",
           "enum": [
             "pi.harness.input"
+          ]
+        },
+        "authorKind": {
+          "type": "string",
+          "enum": [
+            "person",
+            "agent",
+            "subagent",
+            "conversation",
+            "plugin",
+            "unknown"
+          ]
+        },
+        "authorMain": {
+          "type": "boolean"
+        },
+        "authorOutcome": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "answered",
+                "failed",
+                "stopped"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "authorConversationId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
           ]
         }
       },
@@ -1041,6 +1318,45 @@
           "multipleOf": 1,
           "minimum": 0,
           "maximum": 10000
+        },
+        "okCount": {
+          "type": "number",
+          "multipleOf": 1,
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "errorCount": {
+          "type": "number",
+          "multipleOf": 1,
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "incompleteCallCount": {
+          "type": "number",
+          "multipleOf": 1,
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "unknownStatusCount": {
+          "type": "number",
+          "multipleOf": 1,
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "nestedCalls",
+            "details.calls",
+            "both",
+            "unknown"
+          ]
+        },
+        "ambiguous": {
+          "type": "boolean"
+        },
+        "malformed": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -1411,7 +1727,7 @@
       "additionalProperties": false
     },
     "EntryFacts": {
-      "oneOf": [
+      "anyOf": [
         {
           "$ref": "#/$defs/EntryUser"
         },
@@ -1575,7 +1891,17 @@
         "truncation": {
           "$ref": "#/$defs/AuditTruncation"
         },
+        "window": {
+          "$ref": "#/$defs/AuditThreadWindow"
+        },
         "phases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PhaseFacts"
+          },
+          "maxItems": 32
+        },
+        "inputPhases": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/PhaseFacts"

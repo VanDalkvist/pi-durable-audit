@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { ERROR_CODES } from "./constants.mjs";
 import { PiDurableReaderError, UnsupportedSchemaError, classifyReadError } from "./errors.mjs";
 import { validateHarnessOptions } from "./options.mjs";
-import { assembleResult, buildUnsupportedResult, readThreadsFromHarness } from "./reading.mjs";
+import { assembleResult, buildUnsupportedResult, readThreadsFromHarness, readThreadsFromHarnessPaged } from "./reading.mjs";
 
 const SOURCE_KIND = "pi-durable-session";
 
@@ -39,8 +39,11 @@ export async function readHarnessSnapshot(harness, options) {
     throw new PiDurableReaderError(ERROR_CODES.PI_DURABLE_UNAVAILABLE, { cause: error });
   }
 
+  const paged = normalized.paging !== undefined;
   const program = Effect.tryPromise({
-    try: () => readThreadsFromHarness(harness, deps.BACKGROUND_CONTEXT, normalized, deps.UsageDoc),
+    try: () => (paged
+      ? readThreadsFromHarnessPaged(harness, deps.BACKGROUND_CONTEXT, normalized, deps.UsageDoc, null)
+      : readThreadsFromHarness(harness, deps.BACKGROUND_CONTEXT, normalized, deps.UsageDoc)),
     catch: (error) => classifyReadError(error),
   }).pipe(
     Effect.map((read) =>
@@ -55,6 +58,7 @@ export async function readHarnessSnapshot(harness, options) {
         },
         threads: read.threads,
         issues: read.issues,
+        ...(read.paging === undefined ? {} : { paging: read.paging }),
       }),
     ),
     Effect.catch((error) => {

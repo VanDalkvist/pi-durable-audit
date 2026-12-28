@@ -194,6 +194,7 @@ export function encodeAuditAtif(input, facts) {
     source: input.source,
     bounds: facts.bounds,
     metrics: totalMetrics,
+    ...(input.paging === undefined ? {} : { paging: input.paging }),
   });
   const records = [{
     type: "meta",
@@ -296,13 +297,16 @@ export function encodeAuditAtif(input, facts) {
             id: thread.id,
             role: thread.role,
             parentId: thread.parentId,
+            ownerConversationId: thread.ownerConversationId ?? null,
             present: thread.present,
             completeness: thread.completeness,
           },
           truncation: thread.truncation ?? {
             entries: false, entriesFields: false, unknownKind: false, tasks: false, ledger: false,
           },
+          ...(thread.window === undefined ? {} : { window: thread.window }),
           phases,
+          ...(Array.isArray(threadFacts.inputPhases) ? { inputPhases: threadFacts.inputPhases } : {}),
           metrics: metrics.filter((cell) => cell.scope?.threadId === thread.id),
           entries: thread.entries,
           tasks: thread.tasks,

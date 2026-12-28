@@ -1,6 +1,6 @@
 # Contract v1 — metadata-only ATIF v2.0 session audit
 
-Status: `pi-durable-audit` 0.2.3 pre-release. No old `arc-loop-audit.snapshot`/`projection` API is published as the new contract; no custom incompatible format is presented as ATIF.
+Status: `pi-durable-audit` 0.3.0 pre-release. No old `arc-loop-audit.snapshot`/`projection` API is published as the new contract; no custom incompatible format is presented as ATIF.
 
 ## 1. Public package interface
 
@@ -11,8 +11,8 @@ Package `pi-durable-audit` (ESM, Node >= 22.19.0, MIT):
 | `./schema` | `modules/contract/index.mjs` | Pure: only `effect` + `ajv` (+ Node stdlib). No `@earendil-works/*` imports. |
 | `./atif.schema.json` | `modules/contract/atif-extension.schema.json` | Generated from the Effect Schema; same source as runtime decoding. |
 | `./durable` | `modules/extension/index.mjs` | Pi Durable extension + direct harness audit (optional Pi peers). |
-| `./reader` | `modules/reader/index.mjs` | Explicit frozen snapshot / public Harness reader (optional Pi peers). |
-| CLI | `modules/cli/bin.mjs` (`pi-durable-audit`) | `audit`, `validate`, `schema`. |
+| `./reader` | `modules/reader/index.mjs` | Explicit frozen snapshot / public Harness reader (optional Pi peers); exports `readFrozenSnapshot`, `readHarnessSnapshot`, `PiDurableReaderError`, `mergePagedInputs`. |
+| CLI | `modules/cli/bin.mjs` (`pi-durable-audit`) | `audit` (incl. `--paged`, `--continuation`, `--range`), `validate`, `schema`. |
 
 The `./schema` module has **no filesystem, path or URL imports**: official ATIF schemas are embedded as ESM constants in `modules/contract/atif-schema-embedded.mjs` (verified equal to the vendored official files by tests), so it works in sandboxes without a readable package directory and never raises raw ENOENT path errors. `./schema` exports:
 
@@ -73,8 +73,8 @@ Then for each thread (sorted by `thread_id`): one `trajectory` record followed b
 
 ATIF v2.0 has no native tasks, ledger, phase boundaries, coverage, basis, address or method; this proven remainder is stored in the single extension namespace:
 
-- `meta.extensions[NS]`: `{ formatVersion: 1, status, issues, source, bounds, metrics }` — total-scope `MetricFacts`.
-- `trajectory.extensions[NS]`: `{ thread: { id, role, parentId, present, completeness }, truncation: { entries, entriesFields, unknownKind, tasks, ledger }, phases, metrics, entries, tasks, ledger }` — `metrics` holds thread and phase scoped `MetricFacts`. `truncation` records domain losses without hiding overall thread `completeness: "partial"`; entry-derived metrics use entries-domain completeness, tasks metrics use tasks-domain completeness, ledger metrics use ledger-domain completeness, and phases use entries-domain completeness plus boundary timestamps. `ENTRIES_TRUNCATED` degrades entry-derived facts; `TASKS_TRUNCATED` does not.
+- `meta.extensions[NS]`: `{ formatVersion: 1, status, issues, source, bounds, metrics, paging? }` — total-scope `MetricFacts`; optional `paging` (`{ version: 1, sourceId, continuation, complete, ledgerPolicy: "once-first-page" }`) is emitted in paged mode only.
+- `trajectory.extensions[NS]`: `{ thread: { id, role, parentId, ownerConversationId?, present, completeness }, truncation: { entries, entriesFields, unknownKind, tasks, ledger }, window?, phases, inputPhases?, metrics, entries, tasks, ledger }` — `metrics` holds thread and phase scoped `MetricFacts`; optional `window` is emitted in paged mode; optional `inputPhases` is the additive legacy all-input view. `truncation` records domain losses without hiding overall thread `completeness: "partial"`; entry-derived metrics use entries-domain completeness, tasks metrics use tasks-domain completeness, ledger metrics use ledger-domain completeness, and phases use entries-domain completeness plus boundary timestamps. `ENTRIES_TRUNCATED` degrades entry-derived facts; `TASKS_TRUNCATED` does not.
 - `step.extensions[NS]`: `{ entryId, kind, phaseId }` (the same tiny shape is used on actions).
 
 Effect Schema defines these shapes; `modules/contract/atif-extension.schema.json` is generated mechanically from it and tested for equality. Max bounds: 16 threads, 500 entries/thread, 512 tasks/thread, 32 phases/thread, 4096 metric facts per extension payload, ledger arrays max 64.
@@ -104,7 +104,7 @@ Scopes: `thread`, `phase` (`threadId` + `phaseId`), `total`. `id` formats: `thre
 Metric catalog (thread/total; phase omits `tasks.*` and `ledger.*`; total omits `ledger.*`):
 
 - entries: `entries.total`, `entries.user`, `entries.assistant`, `entries.toolResult`, `entries.system`, `entries.compaction`, `entries.reset`, `entries.harnessInput`, `entries.unknown`
-- tools: `toolCalls.total`, `toolResults.total`, `toolPairs.matched`, `toolPairs.unmatchedCalls`, `toolPairs.orphanResults`, `toolResults.errorCount`, `toolResults.errorUnknownCount`, `nested.callCount`, `nested.incompleteCount`
+- tools: `toolCalls.total`, `toolResults.total`, `toolPairs.matched`, `toolPairs.unmatchedCalls`, `toolPairs.orphanResults`, `toolResults.errorCount`, `toolResults.errorUnknownCount`, `nested.callCount`, `nested.incompleteCount`, `nested.presentCount`, `nested.absentCount`, `nested.explicitEmptyCount`, `nested.okCount`, `nested.errorCount`, `nested.incompleteCallCount`, `nested.unknownStatusCount`, `nested.unknownCompletenessCount`, `nested.ambiguousCount`, `nested.malformedCount`
 - usage: `usage.presentCount`, `usage.missingCount`, `usage.placeholderCount`
 - tokens: `tokens.input`, `tokens.output`, `tokens.cacheRead`, `tokens.cacheWrite`, `tokens.reasoning`, `tokens.totalTokens`, `tokens.totalFormulaMismatchCount` (with zero assistants: `not-applicable`, value null)
 - time: `time.wallMs` (max end − min start over non-system entries; assistant `[ts, ts+durationMs]`, tool-result `[ts−durationMs, ts]`, point otherwise), `time.activeMs` (union of assistant+tool-result intervals), `time.waitMs` (`wall-active`, **not** human wait)
@@ -132,26 +132,42 @@ Rules: completeness for independent metrics is domain-specific; `TASKS_TRUNCATED
 - `endStatus`: `final-stop`, `unterminated`, `no-final-stop-before-next-input`, or `unknown`; missing timestamps/durations produce `null` end/duration and `partial`/`unknown` completeness — never invented times.
 - Phases truncated to 32 per thread add issue `PHASES_TRUNCATED` and status `partial`.
 
+- **Metadata-native phase rule (0.3.0):** `pi.harness.input` entries project `authorKind` (`person|agent|subagent|conversation|plugin|unknown`), `authorMain` (true only `conversation && data.author.main === true`), `authorOutcome` (`answered|failed|stopped|null`) and `authorConversationId` (safe token from `author.conversation` for conversation/subagent; invalid present → `null` + partial/truncated). Threads project `ownerConversationId`. When known author kinds are present, task phases open only on `person | agent | conversation && authorMain === true && authorConversationId ∈ {parentId, ownerConversationId}`; subagent/plugin/conversation-without-main/notifications do not open phases and remain in range; ambiguous opening yields `endStatus: "unknown"`, `null` end/duration, `unknown`/`partial` completeness and issue `PHASE_OPENING_UNKNOWN`. `method` is `task-input-to-first-final-stop-v1`. Legacy threads without known author kinds keep the 0.2.x rule and `input-to-first-final-stop-v1`; additive `inputPhases` always carries that legacy all-input view (capped 32, `INPUT_PHASES_TRUNCATED`). True task phases above 32 still emit `PHASES_TRUNCATED` and status partial. `endStatus` values remain `final-stop | unterminated | no-final-stop-before-next-input | unknown`.
+
+
+### Nested calls (`NestedFact`) and absence≠zero
+
+`Entries` of kind `pi.tool-result` carry `nested: null | NestedFact`. Only `details.calls` with `toolName === "codemode"` and native `nestedCalls` are recognized; arbitrary non-codemode `details.calls` and other tool-result metadata stay absent (`nested: null`). `NestedFact` = `{ present, complete, count, okCount?, errorCount?, incompleteCallCount?, unknownStatusCount?, source?, ambiguous?, malformed? }` (all status/source/ambiguity fields are emitted by the current producer; optional in the additive schema so old 0.2.3 documents still decode). `count <= 10000`; length above cap/truncation makes `complete: null`; explicit empty is `present: true, complete: true, count: 0`; status classes are `ok`/`error`/incomplete (`running|unfinished|cancelled`)/unknown; malformed/missing-id/unverifiable items count as unknown/malformed, never guessed; both shapes dedupe by verifiable scalar id, with same-id status/name conflict → `ambiguous: true, complete: null` and what cannot be verified is not summed twice. Raw id/name/args/error/subject/path/text are never emitted.
+
+Absence≠zero metric semantics: no tool results → `not-applicable`; tool results exist but `presentCount === 0` → `not-observed` (value `null`); explicit empty `[]` → observed `0`; unknown completeness/invalid counts/partial entries domain → `partial` (denominator only `presentCount`). Absent `nestedCalls` on bash/read/etc. does not make other present nested metrics partial.
+
 ### Metadata-only facts
 
-`entries`, `tasks` and `ledger` inside the trajectory extension are the strict allowlisted facts produced by the reader: entry ids/kinds/timestamps/durations/stopReason/usage/toolCalls/error/toolCallId/toolName/isError/nested counts/section counts/tool names/compaction reason/head/hadHandoff; task ids/status/times/abortRequested/background; anonymous ledger usage arrays (`timeKnown:false`, `comparableToEntries:false`). No text, content, thinking, summary, handoff, arguments, results, error/diagnostic text, paths, DB rows or secrets are present.
+`entries`, `tasks` and `ledger` inside the trajectory extension are the strict allowlisted facts produced by the reader: entry ids/kinds/timestamps/durations/stopReason/usage/toolCalls/error/toolCallId/toolName/isError/nested counts/section counts/tool names/compaction reason/head/hadHandoff; harness-input author metadata (kind/main/outcome/safe conversation token) and thread ownerConversationId; nested call counts; paging window/continuation metadata; task ids/status/times/abortRequested/background; anonymous ledger usage arrays (`timeKnown:false`, `comparableToEntries:false`). No text, content, thinking, summary, handoff, arguments, results, error/diagnostic text, paths, DB rows or secrets are present.
+
+
+### Optional bounded paging/windows (0.3.0)
+
+Hard caps are unchanged (16 threads, 500 entries/thread, 512 tasks/thread, 32 phases/thread); paging adds explicit bounded windows and continuation instead of raising limits. Reader options accept `paging: undefined | { continuation: string } | { ranges: { [threadId]: { entries?: { after?, upTo? }, tasks?: { after?, upTo? } } } }`; CLI exposes `--paged`, `--continuation <token>`, and repeatable `--range <thread>:<entries|tasks>:<after|*>:<upTo|*>`. `after` is exclusive numeric cursor, `upTo` inclusive upper bound (`*` = open). A fresh paged read sets windows from the beginning (or defined ranges); a continued read resumes after each window's `nextAfter`. In paged mode each thread carries `window: { entries, tasks, ledger: { included } }`, where each domain is `{ after, upTo, firstId, lastId, count, hasMore, complete, nextAfter, observed, rangeComplete, threadComplete, total, missing, missingReason: "none"|"more-pages"|"range-end"|"unknown" }`; `observed` is cumulative within the paged chain, `count` is this page's items. `ledgerPolicy: "once-first-page"` includes the ledger only on page 1 (`window.ledger.included`), never again in subsequent pages. Document `paging` is `{ version: 1, sourceId, continuation, complete, ledgerPolicy }`; `sourceId` is `source.inputSha256` (or `null` for synthetic inputs without digest); continuation is canonical-JSON base64url of `{ v: 1, sourceId, threads: [{ id, entries: { after, upTo, observed, startedAtBeginning, complete }, tasks: {...} }] }`, validated against allowlist/source (`INVALID_CONTINUATION`, `CONTINUATION_MISMATCH`). Without `paging` the document omits `paging`/`window` (backward compatible 0.2.x shape).
+
+`mergePagedInputs(pages)` (exported from `./reader`) merges decoded paged documents' audit sections in order, validates source identity and chain continuity, rejects duplicates/missing ledger/overlap with `Error` name `PagingMergeError` and safe codes `INVALID_PAGED_INPUT | PAGE_CHAIN_MISMATCH | SOURCE_MISMATCH | DUPLICATE_ID | LEDGER_DUPLICATE`; merged entries/tasks preserve order and retuned window coverage (`threadComplete`, `rangeComplete`, `missingReason`). No raw values are included in errors.
 
 ## 4. Source, status, issues, bounds
 
 - `source`: `{ kind: "pi-roam-worker-snapshot"|"pi-durable-session"|"synthetic-fixture", inputFormatVersion: "pi-roam-1.12.0"|"pi-durable-1.12.0"|"unknown", storeSchemaVersion: "unknown", completeness: "complete"|"partial"|"unknown", inputSha256: <64 hex>|null }`. `storeSchemaVersion` is always `"unknown"` because public Durable 1.12.0 does not expose it after removing the SQL gate. `inputSha256` is the sha256 of the copied frozen input main file when available.
 - `status`: `ok | partial | unsupported`. `unsupported` produces a valid meta-only ATIF document with empty threads/metrics and explicit issue code(s).
-- `issues`: safe codes only (`ALLOWED_THREAD_NOT_FOUND`, `ENTRIES_TRUNCATED`, `TASKS_TRUNCATED`, `UNKNOWN_ENTRY_KIND`, `ENTRY_FIELDS_TRUNCATED`, `LEDGER_INVALID`, `LEDGER_TRUNCATED`, `UNSUPPORTED_STORE_SCHEMA`, `UNSUPPORTED_TABLE_VERSION`, `UNSUPPORTED_DURABLE_TABLES`, `PHASES_TRUNCATED`, `NO_THREADS_PRESENT`).
+- `issues`: safe codes only (`ALLOWED_THREAD_NOT_FOUND`, `ENTRIES_TRUNCATED`, `TASKS_TRUNCATED`, `UNKNOWN_ENTRY_KIND`, `ENTRY_FIELDS_TRUNCATED`, `LEDGER_INVALID`, `LEDGER_TRUNCATED`, `UNSUPPORTED_STORE_SCHEMA`, `UNSUPPORTED_TABLE_VERSION`, `UNSUPPORTED_DURABLE_TABLES`, `PHASES_TRUNCATED`, `INPUT_PHASES_TRUNCATED`, `PHASE_OPENING_UNKNOWN`, `NO_THREADS_PRESENT`).
 - `bounds`: `{ maxThreads (<=16), maxEntriesPerThread (<=500), maxTasksPerThread (<=512), maxPhasesPerThread (<=32) }`.
 
 ## 5. Errors
 
-Reader errors are `PiDurableReaderError` with safe `code` and optional original `cause`: `INVALID_OPTIONS`, `INVALID_HARNESS`, `SNAPSHOT_PATH_INVALID`, `SERVER_STORE_REFUSED`, `SNAPSHOT_NOT_FOUND`, `SNAPSHOT_NOT_FILE`, `SNAPSHOT_UNREADABLE`, `INVALID_SNAPSHOT_FILE`, `SNAPSHOT_CORRUPT`, `THREAD_LIMIT_EXCEEDED`, `LIMIT_OUT_OF_RANGE`, `PI_DURABLE_UNAVAILABLE`, `READ_FAILED`. Messages never contain paths, values, SQL or SDK payloads. An incompatible store/table schema yields `status:"unsupported"` (not a thrown raw error); corrupt/not-a-database/truncated input throws a safe error preserving the provider failure as `cause`.
+Reader errors are `PiDurableReaderError` with safe `code` and optional original `cause`: `INVALID_OPTIONS`, `INVALID_HARNESS`, `SNAPSHOT_PATH_INVALID`, `SERVER_STORE_REFUSED`, `SNAPSHOT_NOT_FOUND`, `SNAPSHOT_NOT_FILE`, `SNAPSHOT_UNREADABLE`, `INVALID_SNAPSHOT_FILE`, `SNAPSHOT_CORRUPT`, `THREAD_LIMIT_EXCEEDED`, `LIMIT_OUT_OF_RANGE`, `PI_DURABLE_UNAVAILABLE`, `INVALID_CONTINUATION`, `CONTINUATION_MISMATCH`, `READ_FAILED`. `mergePagedInputs` throws `PagingMergeError` (safe codes listed in §3). Messages never contain paths, values, SQL or SDK payloads. An incompatible store/table schema yields `status:"unsupported"` (not a thrown raw error); corrupt/not-a-database/truncated input throws a safe error preserving the provider failure as `cause`.
 
 ## 6. Installation and consumer
 
 ```sh
 npm pack --silent
-npm install --ignore-scripts ./pi-durable-audit-0.2.3.tgz
+npm install --ignore-scripts ./pi-durable-audit-0.3.0.tgz
 ```
 
 The tarball installs only `effect` and `ajv`; optional Pi peers are not installed and `import "pi-durable-audit/schema"` never imports `@earendil-works/*`. A consumer (for example Arc Loop Audit's report/adapter) depends on `pi-durable-audit` and calls `decodeAtifAuditDocument`; it defines no second field schema, no second metric engine and no ATIF reimplementation. Official ATIF v2.0 validation can additionally be run with the Python CLI `atif` 2.0.0.
