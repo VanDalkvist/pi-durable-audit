@@ -1,0 +1,28 @@
+{
+  "arcId": "arc-000003",
+  "assignmentSha256": "c74f36ce9114bd9a3e2b7cca2d0af7357b50528c98d65bd2934b2da0f856e575",
+  "checks": [
+    {
+      "evidence": "modules/reader/src/projection.mjs:231-558; modules/metrics/nested.mjs; modules/reader/test/nested-projection.test.mjs; CHANGELOG 0.3.1 N1; npm test 100/100",
+      "id": "check-0001",
+      "observed": "Nested projection safe/deterministic: native nestedCalls and codemode-only details.calls parsed, both-shape dedupe by verifiable id with conflict/unverifiable -> ambiguous/complete null, cap 10000, full NestedFact counts, no raw id/name/args/error/subject/path/text; empty/malformed/absent handled; tests cover details.calls, nestedCalls, both, empty, malformed, canaries; N1 module split documented (parsing in projection.mjs, aggregation/coverage in modules/metrics/nested.mjs per clarified run-000002 assignment).",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "modules/metrics/index.mjs appendNestedFacts; modules/metrics/test/{nested-metrics,nested}.test.mjs; /tmp/pda-probe/nested-states.mjs; npm test 100/100",
+      "id": "check-0002",
+      "observed": "Absence!=zero verified across thread/phase/total: editor-like 4 ordinary tool results presentCount 0 -> nested.callCount/incompleteCount/explicitEmpty not-observed null; no tool results -> not-applicable null/{0,0}; explicit [] -> observed 0; mixed present+absent -> observed with denominator presentCount=1, absentCount 3; partial entries -> present partial/absent not-observed; full status counts; details.calls 162 control and native nestedCalls preserved; existing nested.callCount/incompleteCount ids/methods kept, new nested.* additive; schema additive/old docs decode; no raw leaks. Consumer coordination not independently evidenced in repo.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "/tmp/pda-pack31 tar 30 files + import scan; /tmp/pda-c31 clean install; npm test 100/100; official fixtures; arc show arc-000003 (run-000001..3 VERIFIED, run-000004 AWAITING_RETURN)",
+      "id": "check-0003",
+      "observed": "All producer/regression checks verified PASS: npm test 100/100; docs/contract/README/CHANGELOG/version 0.3.1 synchronized; B1 fixed (tar includes metrics/nested.mjs & phases.mjs; clean install CLI/metrics/reader/schema OK; relative imports resolve); all existing controls pass (paging incl multi-thread/merge fixes, phases A/B, tasks 150/80, chronology, pure no-fs, sectionCount, clean consumer). Only pending process clause: this recheck facts and main frozen-base verification are not yet recorded in Arc Loop.",
+      "outcome": "FAIL"
+    }
+  ],
+  "loopId": "loop-000001",
+  "runId": "run-000004",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}

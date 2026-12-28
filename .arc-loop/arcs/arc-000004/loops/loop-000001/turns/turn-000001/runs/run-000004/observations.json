@@ -1,0 +1,34 @@
+{
+  "arcId": "arc-000004",
+  "assignmentSha256": "c276d1b3a25cfbbd612233b80ae2c70033d6803cec5bcf5e6b614b414f670d51",
+  "checks": [
+    {
+      "evidence": "modules/reader/src/projection.mjs:668-692,848-854; extension-schema.mjs; modules/reader/test/author-lineage.test.mjs; contract.test old-shape; npm test 100/100",
+      "id": "check-0001",
+      "observed": "pi.harness.input author projection safe allowlist (authorKind person|agent|subagent|conversation|plugin|unknown; authorMain true only conversation&&main; authorOutcome answered|failed|stopped|null; authorConversationId safe token) and thread ownerConversationId; legacy/missing author -> unknown/false/null/null without truncation; no raw names/ids/paths/text; extension schema changes additive optional; old 0.2.3-shaped doc validates/decodes; SemVer bump 0.3.1 (0.3.0 rejected, tag immutable).",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "modules/metrics/phases.mjs; modules/metrics/test/phases.test.mjs; docs/contract.md:123-135; README.md:65-74; npm test 100/100",
+      "id": "check-0002",
+      "observed": "Metadata-mode task openers person|agent|conversation&&authorMain&&authorConversationId in {parentId,ownerConversationId}; subagent/plugin/conversation-without-main notifications stay in range and do not open phases; person/agent follow-ups open phases; ambiguous (unknown author, non-lineage conversation main, missing author in metadata thread) -> endStatus unknown, completeness unknown, duration null, PHASE_OPENING_UNKNOWN, phase metrics unknown/null; method task-input-to-first-final-stop-v1; legacy threads keep input-to-first-final-stop-v1; A/B and narrow controls preserved; PhaseFacts.method union documented (D1 fixed).",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "modules/metrics/test/phases.test.mjs:299-460; modules/integration/paging.test.mjs; npm test 100/100; /tmp/pda-probe/merge-cross.mjs",
+      "id": "check-0003",
+      "observed": "513-entry/64-input control (49 conversation + 15 subagent) yields 2 complete final-stop task phases (duration 4235/475), not 32 bogus/0 final-stop; inputPhases capped 32 with INPUT_PHASES_TRUNCATED; notifications do not consume 32 cap; true >32 task openings -> PHASES_TRUNCATED; phase-scoped metrics consistent with thread/total and no double count; phase across paged windows reconciled via merge recompute; P1 merge fixes do not alter phase metrics.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "/tmp/pda-pack31 tar/import scan; /tmp/pda-c31 clean install; npm test 100/100; official fixtures; arc show arc-000004 (run-000001..3 VERIFIED, run-000004 AWAITING_RETURN)",
+      "id": "check-0004",
+      "observed": "All producer deliverables verified PASS: npm test 100/100 incl author/lineage/notification/follow-up/multi-window phase controls and prior privacy controls; docs/contract/README/CHANGELOG/version 0.3.1 synchronized; B1 fixed tar 30 files includes nested/phases, clean install CLI/metrics/reader/schema OK, relative imports resolve. Only pending process clauses: consumer compatibility with audit-plugin-max not independently evidenced (arc-loop-audit worktree dirty 0.4.0 peer >=0.2.3), and this recheck facts + main frozen-base verification not yet recorded in Arc Loop.",
+      "outcome": "FAIL"
+    }
+  ],
+  "loopId": "loop-000001",
+  "runId": "run-000004",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}

@@ -1,0 +1,34 @@
+{
+  "arcId": "arc-000002",
+  "assignmentSha256": "4f1c2bd5f7d451d4a652c473552a19e670331ed58a320585e6f330153db08d52",
+  "checks": [
+    {
+      "evidence": "npm test 100/100; modules/integration/paging.test.mjs; modules/integration/helpers.mjs; independent probes /tmp/pda-probe/{range.mjs,harness-paging.mjs,cli-paging.mjs,recheck-misc.mjs}; official atif strict paged doc 0 findings",
+      "id": "check-0001",
+      "observed": "Paging options/ranges/continuation bounded by unchanged caps 16/500/512/32; frozen+harness paging work; lossless duplicate-free chains: repo multi-thread test 2 threads 1200/600 entries + 700/520 tasks (3 pages) and 1200/1100 single-thread; independent 2-thread/mixed-page-size/range probes; source hash unchanged, stable sourceId=inputSha256; explicit windows/coverage; INVALID_CONTINUATION/CONTINUATION_MISMATCH safe; harness sourceId null limitation documented (P3).",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "modules/contract/{extension-schema,encode,index}.mjs; modules/contract/contract.test.mjs; npm test 100/100; official atif --strict paged doc 0 findings; docs/contract.md",
+      "id": "check-0002",
+      "observed": "Producer contract verified: paging/window metadata in extension schema/encoder/decoder; Node and official atif --strict accept paged docs (0 findings); repeated page bytes identical, canonicalJson continuation deterministic; no raw fields (paging metadata only ids/counts/reasons); old 0.2.3-shaped doc validates/decodes; optional additive tasksFields; version 0.3.1; JSDoc/docs no longer promise encode of merged over-cap (throws ATIF_EXTENSION_LIMIT_EXCEEDED). Consumer coordination evidence outside producer repo not independently verified.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "modules/reader/src/paging.mjs:288-410; modules/reader/src/reading.mjs:137-143,419-424; modules/contract/encode.mjs:188-199; probes /tmp/pda-page-mergefields.mjs, /tmp/pda-probe/merge-cross.mjs, merge-encode.mjs, /tmp/pda-paging-probe.mjs; /tmp/pda-probe/recheck-misc.mjs; npm test 100/100",
+      "id": "check-0003",
+      "observed": "P1 fixed: per-thread tasksFields only; paged+merged metrics byte-equal non-paged reference on mixed main-field-truncation/fork-clean control (main partial entriesFields, tasks observed; fork complete/tasks observed); no cross-thread taint. P2 fixed: merge rejects missing ledger (LEDGER_MISSING), duplicate (LEDGER_DUPLICATE), wrong paging.version/ledgerPolicy/complete (INVALID_PAGED_INPUT), paging.sourceId/source mismatch (SOURCE_MISMATCH), chain/duplicate/order errors; missing-thread chain merges. P4 fixed: encodeAuditAtif(merged 600/520) throws safe ATIF_EXTENSION_LIMIT_EXCEEDED without numeric leak; merged within caps encodes valid. Ledger once, boundary pairs/phases, page-size independence pass.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "/tmp/pda-pack31 fresh pack sha b0d2652b7a57925256ef2bf294c26f741b4dcd0bd958c9d808016811b45b74a9; tar -tzf 30 files; /tmp/pda-c31 clean install CLI/metrics/reader/schema; npm test 100/100; official fixtures 0/3/0/chronology/0; git ls-remote tags; arc show arc-000002",
+      "id": "check-0004",
+      "observed": "All producer deliverables verified PASS: B1 fixed (tar 30 files includes modules/metrics/{nested,phases}.mjs; relative-import scan missing=[]; clean install CLI --version 0.3.1, metrics/reader/schema imports work; no-fs still works); CLI paging errors safe exit 2/1; 100/100 tests incl multi-thread/merge/privacy; docs/contract/README/CHANGELOG/version 0.3.1/lock/tar synchronized; no npm publish; v0.3.0/v0.2.x tags unmoved (v0.3.1 automation tag at candidate). Only pending process clause: this recheck facts and main frozen-base verification are not yet recorded in Arc Loop.",
+      "outcome": "FAIL"
+    }
+  ],
+  "loopId": "loop-000001",
+  "runId": "run-000003",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}
