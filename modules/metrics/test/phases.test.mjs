@@ -333,6 +333,26 @@ test("metadata mode caps only real task openings; notifications do not consume t
   assert.equal(noTasks.threads[0].inputPhases[0].method, "input-to-first-final-stop-v1");
 });
 
+test("threads with only unknown/missing author kinds keep the legacy input-marker rule", () => {
+  const entries = [
+    authorInput("u0", 0, { authorKind: "unknown" }),
+    { id: "u1", kind: "pi.harness.input", timestamp: 10, durationMs: null },
+    assistant("u2", 20, 10),
+  ];
+  const result = computeMetrics(makeInput([thread("legacy-unknown", entries)]));
+  assert.equal(result.status, "ok");
+  assert.deepEqual(result.issues, []);
+  const summary = result.threads[0];
+  assert.deepEqual(summary.phases, summary.inputPhases);
+  assert.deepEqual(
+    summary.phases.map((phase) => [phase.id, phase.method, phase.endStatus, phase.completeness]),
+    [
+      ["phase-1", "input-to-first-final-stop-v1", "no-final-stop-before-next-input", "partial"],
+      ["phase-2", "input-to-first-final-stop-v1", "final-stop", "complete"],
+    ],
+  );
+});
+
 test("full-size 513-entry / 64-input synthetic thread avoids 32 bogus phases and zero final stops", () => {
   const conversationNoMain = (index) => ({
     authorKind: "conversation",
