@@ -1,0 +1,90 @@
+{
+  "arcId": "arc-000001",
+  "decisionId": "decision-000001",
+  "evidence": [
+    {
+      "arcId": "arc-000001",
+      "checkId": "check-0001",
+      "criterionId": "ISC-1",
+      "loopId": "loop-000002",
+      "resultSha256": "c16d9566376cffbc2b639b55118c0f5dedba7b43668c17dcb738b9e1baacbf24",
+      "runId": "run-000006",
+      "turnId": "turn-000001"
+    },
+    {
+      "arcId": "arc-000001",
+      "checkId": "check-0002",
+      "criterionId": "ISC-2",
+      "loopId": "loop-000002",
+      "resultSha256": "c16d9566376cffbc2b639b55118c0f5dedba7b43668c17dcb738b9e1baacbf24",
+      "runId": "run-000006",
+      "turnId": "turn-000001"
+    },
+    {
+      "arcId": "arc-000001",
+      "checkId": "check-0003",
+      "criterionId": "ISC-3",
+      "loopId": "loop-000002",
+      "resultSha256": "c16d9566376cffbc2b639b55118c0f5dedba7b43668c17dcb738b9e1baacbf24",
+      "runId": "run-000006",
+      "turnId": "turn-000001"
+    },
+    {
+      "arcId": "arc-000001",
+      "checkId": "check-0004",
+      "criterionId": "ISC-4",
+      "loopId": "loop-000002",
+      "resultSha256": "c16d9566376cffbc2b639b55118c0f5dedba7b43668c17dcb738b9e1baacbf24",
+      "runId": "run-000006",
+      "turnId": "turn-000001"
+    },
+    {
+      "arcId": "arc-000001",
+      "checkId": "check-0005",
+      "criterionId": "ISC-5",
+      "loopId": "loop-000002",
+      "resultSha256": "c16d9566376cffbc2b639b55118c0f5dedba7b43668c17dcb738b9e1baacbf24",
+      "runId": "run-000006",
+      "turnId": "turn-000001"
+    },
+    {
+      "arcId": "arc-000001",
+      "checkId": "check-0006",
+      "criterionId": "ISC-6",
+      "loopId": "loop-000002",
+      "resultSha256": "c16d9566376cffbc2b639b55118c0f5dedba7b43668c17dcb738b9e1baacbf24",
+      "runId": "run-000006",
+      "turnId": "turn-000001"
+    },
+    {
+      "arcId": "arc-000001",
+      "checkId": "check-0007",
+      "criterionId": "ISC-7",
+      "loopId": "loop-000002",
+      "resultSha256": "c16d9566376cffbc2b639b55118c0f5dedba7b43668c17dcb738b9e1baacbf24",
+      "runId": "run-000006",
+      "turnId": "turn-000001"
+    },
+    {
+      "arcId": "arc-000001",
+      "checkId": "check-0008",
+      "criterionId": "ISC-8",
+      "loopId": "loop-000002",
+      "resultSha256": "c16d9566376cffbc2b639b55118c0f5dedba7b43668c17dcb738b9e1baacbf24",
+      "runId": "run-000006",
+      "turnId": "turn-000001"
+    },
+    {
+      "arcId": "arc-000001",
+      "checkId": "check-0009",
+      "criterionId": "ISC-9",
+      "loopId": "loop-000002",
+      "resultSha256": "c16d9566376cffbc2b639b55118c0f5dedba7b43668c17dcb738b9e1baacbf24",
+      "runId": "run-000006",
+      "turnId": "turn-000001"
+    }
+  ],
+  "schemaVersion": 3,
+  "summary": "Delivered standalone public pi-durable-audit 0.2.2 (candidate commit af3680a17a65f09c0f61eb2559c4d4f00cd42a8b; tar sha256 0e8e48371a1cd060e0d1685c6c40e59130dfb1dd41e3b32a1fad8214d9825608) on pure Pi Durable 1.12.0 public APIs without Roam/Arc Loop or SQL fallback: strict explicit frozen reader/harness reader with Effect Scope and strict metadata projection; one deterministic metrics/phase engine with domain-independent completeness (tasks 150/80 fit within safe 512 cap, tasks-only truncation keeps entries/time/tokens/phases observed while overall partial is preserved; entries truncation counterexample degrades them); metadata-only ATIF v2.0 trajectories NDJSON validated by official ATIF JSON Schema 2020-12 (vendored/embedded Apache-2.0, no fs in schema import) + document rules (inclusive tokens, all-or-nothing cost, chronology-inversion, contiguous steps, lineage) and one Effect Schema extension namespace; real defineExtension/defineTool session_audit installed/invoked/uninstalled in pure Durable with faux provider; CLI self-validating; clean consumer tarball installs without Pi peers and decodes with schema dir removed; fixtures validated with official Python atif 2.0.0 CLI strict. Independent durable-review-max executed three reviews: run-000004 FAIL (M1-M7), run-000005 FAIL (M8 chronology, m9 tag timing), run-000006 PASS for ISC-1..ISC-8 with only minor m12 (chronology finding line points trajectory line not step line) and m10 (issue naming when task fields truncated) plus tag-timing m9 noted; ISC-9 process closed by recording negative facts run-000004/000005, superseded loop-000001/run-000001, final run-000006 facts and this assessment. Main verified exact tar on two real threads producing identical ATIF and matching A/B aggregates (606022/264164 ms, 85/46 pairs, 6560781/2266059 tokens, catalog costs) after tasks-cap/domain fix. Known losses surfaced: ATIF core lacks phases/tasks/ledger/coverage/basis/address/method -> extension; Agent.name placeholder unknown; Pi disjoint vs ATIF inclusive tokens normalization and omission when unknown; all-or-nothing FinalMetrics cost omission; metadata-only is producer allowlist; public Durable 1.12 ignores row-level $v/record$v, storeSchemaVersion unknown, quick_check dropped; tags v0.2.0/v0.2.1/v0.2.2 were auto-created on push before/around acceptance and remain immutable (v0.2.2 points at reviewed af3680a; CHANGELOG tag wording should be read with this caveat). No npm publish/deploy; real DBs were never opened by agents; only synthetic fixtures in Git/tests/package.",
+  "verdict": "reached"
+}

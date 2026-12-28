@@ -1,0 +1,64 @@
+{
+  "arcId": "arc-000001",
+  "assignmentSha256": "e31119975e43e0e0734430e83252b12f477049100a59cfa1d7e0e01ffb225a5d",
+  "checks": [
+    {
+      "evidence": "independent third review run-000006 of af3680a; modules/reader tests",
+      "id": "check-0001",
+      "observed": "ISC-1 PASS: public read-only Durable 1.12.0 path, WAL-safe copy, Scope cleanup, refusals, unsupported vs corrupt with cause, no SQL/delta/fallback; strict projection/512 tasks/truncation flags; reader 35/35.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "independent third review run-000006 of af3680a; extension test",
+      "id": "check-0002",
+      "observed": "ISC-2 PASS: real defineExtension/defineTool session_audit install/uninstall in pure Durable (MemoryStorage + faux provider), valid ATIF details, intact state, tool_unavailable negative.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "independent third review run-000006 of af3680a; contract tests 7/7",
+      "id": "check-0003",
+      "observed": "ISC-3 PASS (minor m12 line points trajectory line not step line, non-blocking): single Effect Schema + generated JSON Schema, official schemas vendored and embedded, findings only code/line, canonicalJson strict/key-order, no Pi/no fs schema path, chronology-inversion rule and fixtures.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "independent third review run-000006 of af3680a",
+      "id": "check-0004",
+      "observed": "ISC-4 PASS: one deterministic engine; domain completeness; provenance true/false/null; payment unknown; placeholder zeros excluded; multiset pairs/tokens/time/tasks/ledger; metrics 19/19.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "independent third review run-000006 of af3680a",
+      "id": "check-0005",
+      "observed": "ISC-5 PASS: phases/A-B control/follow-up exclusion/tasks-vs-entries truncation/PHASES_TRUNCATED/phaseId ranges confirmed.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "independent third review run-000006 of af3680a",
+      "id": "check-0006",
+      "observed": "ISC-6 PASS: Effect Schema/Scope/cause + negative fractional/unsafe tokens, control/lone surrogates, RFC3339 range, schema/WAL/corrupt/truncation/missing controls; 67/67.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "independent third review run-000006 of af3680a",
+      "id": "check-0007",
+      "observed": "ISC-7 PASS: pure no-fs consumer (deleting atif-schema and atif-extension.schema.json still decodes), clean consumer without Pi peers, schema parity, determinism, disable, canaries; official strict on 4 fixtures (0 / 3 expected / 0 / chronology-inversion) and unsupported 0; CLI self-validation.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "independent third review run-000006 of af3680a",
+      "id": "check-0008",
+      "observed": "ISC-8 PASS (m9 tag timing caveat): version 0.2.2 synchronized, pack allowlist 27 files, sha reproducible, no private data, npm unpublished; v0.2.0/v0.2.1 not moved; v0.2.2 auto-tag exists at af3680a.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "independent third review run-000006 statement; arc observations run-000004/5/6 and loop-000001/run-000001; arc assess decision",
+      "id": "check-0009",
+      "observed": "ISC-9 PASS process closure: reviewer code verdict PASS for ISC-1..ISC-8 and stated ISC-9 closes after observing negative facts run-000004/run-000005, accounting loop-000001/run-000001, observing run-000006 and final assessment; lead recorded those observations via arc observe and records final assessment citing run-000006.",
+      "outcome": "PASS"
+    }
+  ],
+  "loopId": "loop-000002",
+  "runId": "run-000006",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}

@@ -1,0 +1,64 @@
+{
+  "arcId": "arc-000001",
+  "assignmentSha256": "a68079a571837d91c2479c2c8641e7848eb6eaba528305c4274b11b68f1562ce",
+  "checks": [
+    {
+      "evidence": "independent review run-000005 of b9306b9",
+      "id": "check-0001",
+      "observed": "ISC-1 PASS after M1/M2: strict projection (integer tokens, RFC3339 timestamp range, control chars), truncation flags, 512 task bound; reader 35/35.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "independent review run-000005",
+      "id": "check-0002",
+      "observed": "ISC-2 PASS: Durable extension install/uninstall/tool_unavailable; DEFAULT_LIMITS maxTasks 512.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "independent review run-000005 findings M8",
+      "id": "check-0003",
+      "observed": "ISC-3 FAIL due M8: encoder emits strict-invalid ATIF chronology-inversion for orphan tool-result/out-of-order steps; decoder lacks chronology-inversion rule; rest of schema/decoder confirmed and M1 fixed.",
+      "outcome": "FAIL"
+    },
+    {
+      "evidence": "independent review run-000005",
+      "id": "check-0004",
+      "observed": "ISC-4 PASS after m3/m4 fixes: domain completeness/truncation, provenance true/false/null, formula not-applicable; metrics 19/19.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "independent review run-000005",
+      "id": "check-0005",
+      "observed": "ISC-5 PASS: tasks-only truncation keeps phases complete/time values; entries truncation degrades; A/B control intact.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "independent review run-000005",
+      "id": "check-0006",
+      "observed": "ISC-6 PASS: Effect Schema/Scope/cause + negative fractional/control/range/schema/WAL/truncation controls; 65/65.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "independent review run-000005 findings M8",
+      "id": "check-0007",
+      "observed": "ISC-7 FAIL only due M8 official strict on orphan/out-of-order synthetic CLI docs; fixtures/clean consumer otherwise pass.",
+      "outcome": "FAIL"
+    },
+    {
+      "evidence": "independent review run-000005",
+      "id": "check-0008",
+      "observed": "ISC-8 PASS with m9 tag caveat: docs/version 0.2.1/package allowlist/no private data confirmed.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "independent review run-000005",
+      "id": "check-0009",
+      "observed": "ISC-9 FAIL process/tag: fixes/re-review pending, v0.2.1 tag auto-created before PASS (m9).",
+      "outcome": "FAIL"
+    }
+  ],
+  "loopId": "loop-000002",
+  "runId": "run-000005",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}

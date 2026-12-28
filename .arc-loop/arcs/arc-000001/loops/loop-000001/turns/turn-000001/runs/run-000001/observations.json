@@ -1,0 +1,55 @@
+{
+  "arcId": "arc-000001",
+  "assignmentSha256": "bcf875854c1f54f07c425a04c0ddc53650fb832a364cfbf535cb10a2ced19a5a",
+  "checks": [
+    {
+      "id": "check-0001",
+      "outcome": "NOT_RUN",
+      "reason": "Superseded by owner ATIF v2.0 decision and loop-000002 plan; reuse facts returned under loop-000002/turn-000001/run-000003 (reuse.md 46b2fd6). Historical assignment preserved, no retroactive claim."
+    },
+    {
+      "id": "check-0002",
+      "outcome": "NOT_RUN",
+      "reason": "Superseded by owner ATIF v2.0 decision and loop-000002 plan; reuse facts returned under loop-000002/turn-000001/run-000003 (reuse.md 46b2fd6). Historical assignment preserved, no retroactive claim."
+    },
+    {
+      "id": "check-0003",
+      "outcome": "NOT_RUN",
+      "reason": "Superseded by owner ATIF v2.0 decision and loop-000002 plan; reuse facts returned under loop-000002/turn-000001/run-000003 (reuse.md 46b2fd6). Historical assignment preserved, no retroactive claim."
+    },
+    {
+      "id": "check-0004",
+      "outcome": "NOT_RUN",
+      "reason": "Superseded by owner ATIF v2.0 decision and loop-000002 plan; reuse facts returned under loop-000002/turn-000001/run-000003 (reuse.md 46b2fd6). Historical assignment preserved, no retroactive claim."
+    },
+    {
+      "id": "check-0005",
+      "outcome": "NOT_RUN",
+      "reason": "Superseded by owner ATIF v2.0 decision and loop-000002 plan; reuse facts returned under loop-000002/turn-000001/run-000003 (reuse.md 46b2fd6). Historical assignment preserved, no retroactive claim."
+    },
+    {
+      "id": "check-0006",
+      "outcome": "NOT_RUN",
+      "reason": "Superseded by owner ATIF v2.0 decision and loop-000002 plan; reuse facts returned under loop-000002/turn-000001/run-000003 (reuse.md 46b2fd6). Historical assignment preserved, no retroactive claim."
+    },
+    {
+      "id": "check-0007",
+      "outcome": "NOT_RUN",
+      "reason": "Superseded by owner ATIF v2.0 decision and loop-000002 plan; reuse facts returned under loop-000002/turn-000001/run-000003 (reuse.md 46b2fd6). Historical assignment preserved, no retroactive claim."
+    },
+    {
+      "id": "check-0008",
+      "outcome": "NOT_RUN",
+      "reason": "Superseded by owner ATIF v2.0 decision and loop-000002 plan; reuse facts returned under loop-000002/turn-000001/run-000003 (reuse.md 46b2fd6). Historical assignment preserved, no retroactive claim."
+    },
+    {
+      "id": "check-0009",
+      "outcome": "NOT_RUN",
+      "reason": "Superseded by owner ATIF v2.0 decision and loop-000002 plan; reuse facts returned under loop-000002/turn-000001/run-000003 (reuse.md 46b2fd6). Historical assignment preserved, no retroactive claim."
+    }
+  ],
+  "loopId": "loop-000001",
+  "runId": "run-000001",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}

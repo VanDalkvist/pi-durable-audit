@@ -1,0 +1,64 @@
+{
+  "arcId": "arc-000001",
+  "assignmentSha256": "6e16bf5a876955526d665a6d9b928f12b32c3d291348889770c1da48de496d11",
+  "checks": [
+    {
+      "evidence": "independent review run-000004 of a004203; modules/reader tests",
+      "id": "check-0001",
+      "observed": "ISC-1 PASS; reader public read-only path/WAL/Scope/refusals/unsupported-vs-corrupt; reader 30/30; minor m2 timestamp range boundary noted.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "independent review run-000004 of a004203; extension test",
+      "id": "check-0002",
+      "observed": "ISC-2 PASS: real defineExtension/defineTool session_audit install/uninstall in pure Durable; details.atif valid; state intact; tool_unavailable.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "independent review run-000004 findings M1",
+      "id": "check-0003",
+      "observed": "ISC-3 FAIL due M1: malformed fractional token fields and whitespace tool names/ids accepted by reader projection -> CLI exit 0 with ATIF failing validation/extension schema; Effect Schema/Ajv/decoder core otherwise confirmed.",
+      "outcome": "FAIL"
+    },
+    {
+      "evidence": "independent review run-000004; metrics tests 14/14",
+      "id": "check-0004",
+      "observed": "ISC-4 PASS with minor m3 (totalFromProvider null counted as catalog estimate) and m4 (formula mismatch unknown instead of not-applicable for zero assistants).",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "independent review run-000004; metrics tests",
+      "id": "check-0005",
+      "observed": "ISC-5 PASS: phases/A-B control/follow-up exclusion/missing boundaries/>32 truncation confirmed.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "independent review run-000004 findings M1/M2",
+      "id": "check-0006",
+      "observed": "ISC-6 FAIL due M1/m2 malformed values class not rejected; Scope/Effect Schema/cause otherwise confirmed.",
+      "outcome": "FAIL"
+    },
+    {
+      "evidence": "independent review run-000004",
+      "id": "check-0007",
+      "observed": "ISC-7 PASS: public interface, clean consumer and official CLI fixtures verified at a004203.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "independent review run-000004",
+      "id": "check-0008",
+      "observed": "ISC-8 PASS with minor m6 docs/changelog tag wording; before/after ledger and package allowlist confirmed.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "independent review run-000004",
+      "id": "check-0009",
+      "observed": "ISC-9 FAIL process: module observations not observed/published, fixes and re-review pending.",
+      "outcome": "FAIL"
+    }
+  ],
+  "loopId": "loop-000002",
+  "runId": "run-000004",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}
