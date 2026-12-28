@@ -91,7 +91,18 @@ itself is never hidden.
 ## Analytics
 
 - Entry/kind counts; exact multiset `toolCallId` pairs, unmatched calls and
-  orphan results; tool error/unknown counts; nested call and incomplete counts.
+  orphan results; tool error/unknown counts. Nested calls are aggregated from
+  the reader's present-only `nested` facts: `nested.callCount`,
+  `nested.incompleteCount`, `nested.presentCount`, `nested.absentCount`,
+  `nested.explicitEmptyCount`, `nested.okCount`, `nested.errorCount`,
+  `nested.incompleteCallCount`, `nested.unknownStatusCount`,
+  `nested.unknownCompletenessCount`, `nested.ambiguousCount`,
+  `nested.malformedCount`. With no tool results a value metric is
+  `not-applicable`/null; with tool results but no present nested metadata it is
+  `not-observed`/null (never observed zero); an explicit empty record is
+  observed zero. Present records use only present entries as denominator, so
+  absent nested metadata on ordinary tools (bash/read) never makes the metric
+  partial; unknown completeness or invalid counts mark present facts partial.
 - Assistant usage classified as `present`, `missing` (no numeric fields) or
   `placeholder` (error/stopReason=error with zero input/output/cache/total and
   absent reasoning). Placeholders are excluded from token and cost sums and are

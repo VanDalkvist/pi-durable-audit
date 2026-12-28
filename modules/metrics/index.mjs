@@ -484,6 +484,172 @@ function computeTimeFacts(scope, completeness, entries, options = {}) {
   return facts;
 }
 
+const NESTED_EXTRA_METHODS = Object.freeze({
+  presence: "count-nested-presence-v1",
+  explicitEmptyCount: "count-nested-explicit-empty-v1",
+  okCount: "sum-nested-ok-v1",
+  errorCount: "sum-nested-error-v1",
+  incompleteCallCount: "sum-nested-incomplete-call-v1",
+  unknownStatusCount: "sum-nested-unknown-status-v1",
+  unknownCompletenessCount: "count-nested-unknown-completeness-v1",
+  ambiguousCount: "count-nested-ambiguous-v1",
+  malformedCount: "count-nested-malformed-v1",
+});
+
+function finiteOrZero(value) {
+  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+}
+
+function appendNestedFacts(facts, scope, completeness, toolResults) {
+  const summary = summarizeNested(toolResults) ?? {};
+  const integerOr = (value, fallback) =>
+    typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : fallback;
+  const entryCount = integerOr(summary.entryCount, toolResults.length);
+  const presentCount = integerOr(summary.presentCount, 0);
+  const absentCount = integerOr(summary.absentCount, Math.max(0, entryCount - presentCount));
+  const finiteCount = integerOr(summary.finiteCount, 0);
+  const completeTrueCount = integerOr(summary.completeTrueCount, 0);
+  const incompleteCount = integerOr(summary.incompleteCount, 0);
+  const unknownCompletenessCount = integerOr(summary.unknownCompletenessCount, 0);
+  const invalidCountCount = integerOr(summary.invalidCountCount, 0);
+  const completeKnownCount = Math.min(presentCount, completeTrueCount + incompleteCount);
+
+  const presenceFact = (metric, count) => {
+    if (completeness === "unknown") {
+      return makeFact(scope, metric, {
+        state: "unknown",
+        basis: "exact",
+        value: null,
+        coverage: null,
+        field: "entries[].nested",
+        method: NESTED_EXTRA_METHODS.presence,
+      });
+    }
+    const state = completeness === "partial" ? "partial" : "observed";
+    return makeFact(scope, metric, {
+      state,
+      basis: "exact",
+      value: count,
+      coverage:
+        completeness === "complete"
+          ? { observed: count, total: count }
+          : { observed: count, total: null },
+      field: "entries[].nested",
+      method: NESTED_EXTRA_METHODS.presence,
+    });
+  };
+  facts.push(presenceFact("nested.presentCount", presentCount));
+  facts.push(presenceFact("nested.absentCount", absentCount));
+
+  const valueSpecs = [
+    {
+      metric: "nested.callCount",
+      value: finiteOrZero(summary.callCount),
+      field: "entries[].nested.count",
+      method: NESTED_METHODS.callCount,
+      observed: finiteCount,
+    },
+    {
+      metric: "nested.incompleteCount",
+      value: incompleteCount,
+      field: "entries[].nested.complete",
+      method: NESTED_METHODS.incompleteCount,
+      observed: completeKnownCount,
+    },
+    {
+      metric: "nested.explicitEmptyCount",
+      value: integerOr(summary.explicitEmptyCount, 0),
+      field: "entries[].nested.count",
+      method: NESTED_EXTRA_METHODS.explicitEmptyCount,
+      observed: finiteCount,
+    },
+    {
+      metric: "nested.okCount",
+      value: finiteOrZero(summary.okCount),
+      field: "entries[].nested.okCount",
+      method: NESTED_EXTRA_METHODS.okCount,
+      observed: presentCount,
+    },
+    {
+      metric: "nested.errorCount",
+      value: finiteOrZero(summary.errorCount),
+      field: "entries[].nested.errorCount",
+      method: NESTED_EXTRA_METHODS.errorCount,
+      observed: presentCount,
+    },
+    {
+      metric: "nested.incompleteCallCount",
+      value: finiteOrZero(summary.incompleteCallCount),
+      field: "entries[].nested.incompleteCallCount",
+      method: NESTED_EXTRA_METHODS.incompleteCallCount,
+      observed: presentCount,
+    },
+    {
+      metric: "nested.unknownStatusCount",
+      value: finiteOrZero(summary.unknownStatusCount),
+      field: "entries[].nested.unknownStatusCount",
+      method: NESTED_EXTRA_METHODS.unknownStatusCount,
+      observed: presentCount,
+    },
+    {
+      metric: "nested.unknownCompletenessCount",
+      value: unknownCompletenessCount,
+      field: "entries[].nested.complete",
+      method: NESTED_EXTRA_METHODS.unknownCompletenessCount,
+      observed: presentCount,
+    },
+    {
+      metric: "nested.ambiguousCount",
+      value: integerOr(summary.ambiguousCount, 0),
+      field: "entries[].nested.ambiguous",
+      method: NESTED_EXTRA_METHODS.ambiguousCount,
+      observed: presentCount,
+    },
+    {
+      metric: "nested.malformedCount",
+      value: integerOr(summary.malformedCount, 0),
+      field: "entries[].nested.malformed",
+      method: NESTED_EXTRA_METHODS.malformedCount,
+      observed: presentCount,
+    },
+  ];
+
+  for (const spec of valueSpecs) {
+    let state;
+    let value = null;
+    let coverage;
+    if (completeness === "unknown") {
+      state = "unknown";
+      coverage = null;
+    } else if (entryCount === 0) {
+      state = "not-applicable";
+      coverage = { observed: 0, total: 0 };
+    } else if (presentCount === 0) {
+      state = "not-observed";
+      coverage = { observed: 0, total: null };
+    } else {
+      const partial =
+        completeness === "partial" || unknownCompletenessCount > 0 || invalidCountCount > 0;
+      state = partial ? "partial" : "observed";
+      value = spec.value;
+      coverage = {
+        observed: Math.min(spec.observed, presentCount),
+        total: completeness === "complete" ? presentCount : null,
+      };
+    }
+    facts.push(
+      makeFact(scope, spec.metric, {
+        state,
+        basis: "exact",
+        value,
+        coverage,
+        field: spec.field,
+        method: spec.method,
+      }),
+    );
+  }
+}
+
 function computeScopeFacts(scope, domains, entries, tasks, ledger, options) {
   const completeness = domains.entries;
   const taskCompleteness = domains.tasks;
@@ -627,28 +793,7 @@ function computeScopeFacts(scope, domains, entries, tasks, ledger, options) {
     ),
   );
 
-  const { callCount: nestedCalls, incompleteCount: nestedIncomplete } =
-    summarizeNested(toolResults);
-  facts.push(
-    countFact(
-      scope,
-      "nested.callCount",
-      nestedCalls,
-      completeness,
-      "entries[].nested.count",
-      METRIC_METHODS.nestedCalls,
-    ),
-  );
-  facts.push(
-    countFact(
-      scope,
-      "nested.incompleteCount",
-      nestedIncomplete,
-      completeness,
-      "entries[].nested.complete",
-      METRIC_METHODS.nestedIncomplete,
-    ),
-  );
+  appendNestedFacts(facts, scope, completeness, toolResults);
 
   // Usage classification and token accounting.
   const classified = assistants.map((entry) => ({ entry, cls: usageClass(entry) }));
