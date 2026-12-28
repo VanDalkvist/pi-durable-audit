@@ -18,7 +18,7 @@ const ENTRY_EXTRA = {
   "pi.compaction": ["head", "reason"],
   "pi.reset": ["hadHandoff"],
   "pi.user": [],
-  "pi.harness.input": [],
+  "pi.harness.input": ["authorConversationId", "authorKind", "authorMain", "authorOutcome"],
   unknown: [],
 };
 const ROLES = ["main", "reviewer", "worker", "unknown"];
@@ -145,6 +145,20 @@ export function assertEntryShape(entry) {
       );
     }
   }
+  if (entry.kind === "pi.harness.input") {
+    assert.ok(["person", "agent", "subagent", "conversation", "plugin", "unknown"].includes(entry.authorKind));
+    assert.equal(typeof entry.authorMain, "boolean");
+    if (entry.authorMain) assert.equal(entry.authorKind, "conversation");
+    assert.ok(entry.authorOutcome === null || ["answered", "failed", "stopped"].includes(entry.authorOutcome));
+    if (entry.authorOutcome !== null) assert.equal(entry.authorKind, "subagent");
+    assert.ok(
+      entry.authorConversationId === null ||
+        /^[a-z0-9][a-z0-9-]{0,63}$/.test(entry.authorConversationId),
+    );
+    if (entry.authorConversationId !== null) {
+      assert.ok(entry.authorKind === "conversation" || entry.authorKind === "subagent");
+    }
+  }
   if (entry.kind === "pi.system") {
     assert.ok(Number.isInteger(entry.sectionCount) && entry.sectionCount >= 0 && entry.sectionCount <= 64);
     for (const field of ["toolsAdded", "toolsRemoved"]) {
@@ -202,7 +216,8 @@ export function assertNormalizedShape(result, { allowEmptyThreads = false } = {}
   );
   if (!allowEmptyThreads) assert.ok(result.threads.length > 0);
   for (const thread of result.threads) {
-    assert.deepEqual(keys(thread), [
+    const threadKeys = keys(thread).filter((key) => key !== "ownerConversationId");
+    assert.deepEqual(threadKeys, [
       "completeness",
       "entries",
       "id",
@@ -213,6 +228,13 @@ export function assertNormalizedShape(result, { allowEmptyThreads = false } = {}
       "tasks",
       "truncation",
     ]);
+    if (Object.hasOwn(thread, "ownerConversationId")) {
+      assert.ok(
+        thread.ownerConversationId === null ||
+          (typeof thread.ownerConversationId === "string" &&
+            /^[a-z0-9][a-z0-9-]{0,63}$/.test(thread.ownerConversationId)),
+      );
+    }
     assert.equal(typeof thread.id, "string");
     assert.ok(/^[a-z0-9][a-z0-9-]{0,63}$/.test(thread.id));
     assert.ok(ROLES.includes(thread.role));

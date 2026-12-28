@@ -12,6 +12,8 @@ const RECOGNIZED_KIND_SET = new Set(RECOGNIZED_ENTRY_KINDS);
 const STOP_REASON_SET = new Set(STOP_REASONS);
 const COMPACTION_REASON_SET = new Set(COMPACTION_REASONS);
 const TASK_STATUS_SET = new Set(TASK_STATUSES);
+const AUTHOR_KINDS = new Set(["person", "agent", "subagent", "conversation", "plugin"]);
+const AUTHOR_OUTCOMES = new Set(["answered", "failed", "stopped"]);
 
 const ENTRY_ID_MAX = 64;
 const TASK_ID_MAX = 64;
@@ -663,6 +665,32 @@ function projectResetFields(entry, record) {
   entry.hadHandoff = messages.some((message) => isPlainObject(message) && message.role === "user");
 }
 
+function projectHarnessInputFields(entry, record) {
+  let truncated = false;
+  const data = isPlainObject(record.data) ? record.data : undefined;
+  const author = data !== undefined && isPlainObject(data.author) ? data.author : undefined;
+  const rawKind = author !== undefined ? author.kind : undefined;
+  const authorKind =
+    typeof rawKind === "string" && AUTHOR_KINDS.has(rawKind) ? rawKind : "unknown";
+  entry.authorKind = authorKind;
+  entry.authorMain = authorKind === "conversation" && author !== undefined && author.main === true;
+  entry.authorOutcome =
+    authorKind === "subagent" &&
+    author !== undefined &&
+    typeof author.outcome === "string" &&
+    AUTHOR_OUTCOMES.has(author.outcome)
+      ? author.outcome
+      : null;
+  let authorConversationId = null;
+  if (authorKind === "conversation" || authorKind === "subagent") {
+    const normalized = threadIdentifier(author !== undefined ? author.conversation : undefined);
+    authorConversationId = normalized.value;
+    if (normalized.truncated) truncated = true;
+  }
+  entry.authorConversationId = authorConversationId;
+  return truncated;
+}
+
 /**
  * Projects one Durable EntryRecord to the strict metadata-only allowlist. Never reads message text,
  * thinking, arguments, tool result content, summaries, handoffs or any arbitrary string field.
@@ -706,8 +734,10 @@ export function projectEntry(record) {
     case "pi.reset":
       projectResetFields(entry, record);
       break;
-    case "pi.user":
     case "pi.harness.input":
+      if (projectHarnessInputFields(entry, record)) truncated = true;
+      break;
+    case "pi.user":
     default:
       break;
   }
@@ -813,4 +843,12 @@ export function projectParentId(conversationRecord) {
   if (!isPlainObject(conversationRecord.parent)) return { parentId: null, truncated: false };
   const parentId = threadIdentifier(conversationRecord.parent.conversationId);
   return { parentId: parentId.value, truncated: parentId.truncated };
+}
+
+export function projectOwnerId(conversationRecord) {
+  if (!isPlainObject(conversationRecord)) return { ownerConversationId: null, truncated: false };
+  const owner = conversationRecord.owner;
+  if (!isPlainObject(owner)) return { ownerConversationId: null, truncated: false };
+  const ownerId = threadIdentifier(owner.conversationId);
+  return { ownerConversationId: ownerId.value, truncated: ownerId.truncated };
 }

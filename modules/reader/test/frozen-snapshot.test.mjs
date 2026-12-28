@@ -99,11 +99,28 @@ test("frozen synthetic snapshot emits the strict metadata allowlist without cana
     assert.deepEqual(Object.keys(user).sort(), ["durationMs", "id", "kind", "timestamp"]);
     assert.equal(user.timestamp, 1766900000010);
 
-    for (const id of [fixture.entryIds.inputPlugin, fixture.entryIds.inputSubagent]) {
-      const entry = byId.get(id);
-      assert.equal(entry.kind, "pi.harness.input");
-      assert.deepEqual(Object.keys(entry).sort(), ["durationMs", "id", "kind", "timestamp"]);
-    }
+    const inputPlugin = byId.get(fixture.entryIds.inputPlugin);
+    assert.equal(inputPlugin.kind, "pi.harness.input");
+    assert.deepEqual(Object.keys(inputPlugin).sort(), [
+      "authorConversationId",
+      "authorKind",
+      "authorMain",
+      "authorOutcome",
+      "durationMs",
+      "id",
+      "kind",
+      "timestamp",
+    ]);
+    assert.equal(inputPlugin.authorKind, "plugin");
+    assert.equal(inputPlugin.authorMain, false);
+    assert.equal(inputPlugin.authorOutcome, null);
+    assert.equal(inputPlugin.authorConversationId, null);
+    const inputSubagent = byId.get(fixture.entryIds.inputSubagent);
+    assert.equal(inputSubagent.kind, "pi.harness.input");
+    assert.equal(inputSubagent.authorKind, "subagent");
+    assert.equal(inputSubagent.authorMain, false);
+    assert.equal(inputSubagent.authorOutcome, "answered");
+    assert.equal(inputSubagent.authorConversationId, "conv-synthetic");
 
     const assistant = byId.get(fixture.entryIds.assistant);
     assert.equal(assistant.kind, "pi.assistant");

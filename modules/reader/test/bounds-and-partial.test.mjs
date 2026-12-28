@@ -145,6 +145,7 @@ test("missing allowlisted thread is unknown with an issue, never an empty succes
       id: "999999",
       role: "worker",
       parentId: null,
+      ownerConversationId: null,
       present: false,
       completeness: "unknown",
       truncation: { entries: false, entriesFields: false, unknownKind: false, tasks: false, ledger: false },

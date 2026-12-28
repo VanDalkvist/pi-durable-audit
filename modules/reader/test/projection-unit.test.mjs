@@ -189,7 +189,20 @@ test("entry projection recognizes kinds, unknown kinds and stop/compaction allow
   });
   assert.equal(inputEntry.entry.kind, "pi.harness.input");
   assert.equal(inputEntry.unknownKind, false);
-  assert.deepEqual(Object.keys(inputEntry.entry).sort(), ["durationMs", "id", "kind", "timestamp"]);
+  assert.deepEqual(Object.keys(inputEntry.entry).sort(), [
+    "authorConversationId",
+    "authorKind",
+    "authorMain",
+    "authorOutcome",
+    "durationMs",
+    "id",
+    "kind",
+    "timestamp",
+  ]);
+  assert.equal(inputEntry.entry.authorKind, "subagent");
+  assert.equal(inputEntry.entry.authorMain, false);
+  assert.equal(inputEntry.entry.authorOutcome, null);
+  assert.equal(inputEntry.entry.authorConversationId, null);
 
   const badStop = projectEntry({
     id: 7,

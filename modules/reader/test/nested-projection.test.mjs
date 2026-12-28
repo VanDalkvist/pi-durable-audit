@@ -90,7 +90,7 @@ function inputEntry(index) {
         timestamp: BASE_TS + index * 10,
       },
     ],
-    data: { author: { kind: "conversation", name: "PI_AUDIT_NESTED_CANARY_AUTHOR" } },
+    data: { author: { kind: "person", name: "PI_AUDIT_NESTED_CANARY_AUTHOR" } },
   };
 }
 
