@@ -1,0 +1,34 @@
+{
+  "arcId": "arc-000002",
+  "assignmentSha256": "244ade2206205abdc2705e50820682e830be1d689b333dd69ae93806bb2d0348",
+  "checks": [
+    {
+      "evidence": "main real-archive frozen-base verification message (conversation 1) on 922557a exact tar b0d2652b7a57925256ef2bf294c26f741b4dcd0bd958c9d808016811b45b74a9; recorded to assignment arc-000002/run-000005 after replay",
+      "id": "check-0001",
+      "observed": "Main real-archive read→50 ATIF pages→merge on exact candidate 922557a/0.3.1 (tar b0d2652b...): all 29 threads complete, 13207 entries and 16793 tasks exactly match source IDs with no losses/duplicates, reader paging within caps 16/500/512, source stable, ledger once per thread; checks 1-3 PASS per main.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "main real replay on 922557a; audit-plugin-max arc-000010/run-000001; durable-review-max recheck 0.3.1; tar fixture validations",
+      "id": "check-0002",
+      "observed": "Main real-archive replay checks 1-3 PASS; 50/50 pages individually valid ATIF/decoder accepted (docs/research 2026-12-29 toolchain-retest), contract/decoder additive and old 0.2.3-shaped docs decode; deterministic canonical paging metadata; consumer compatibility explicitly coordinated with audit-plugin-max (arc-000010/run-000001 PASS on 0.3.1 tar, consumer v0.4.1 53/53).",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "main real verification message (6480 pairs, ledger 29); durable-review-max recheck 0.3.1/0.3.2; modules/integration/paging.test.mjs 3 tests",
+      "id": "check-0003",
+      "observed": "Main real-archive merged chain has 6480 matched tool pairs across 29 threads, ledger once per thread (29 ledgers), no losses/duplicates across 50 pages; reviewer independent probes confirmed P1 per-thread/domain truncation isolation, boundary pairs/phases reconciliation, page-size independence, ledger once, and mergePagedInputs validations (LEDGER_MISSING/DUPLICATE, chain/source).",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "main check4 API PASS; lead CLI/paging tests; durable-review-max recheck 0.3.1; audit-plugin-max arc-000010/run-000001; tags ls-remote",
+      "id": "check-0004",
+      "observed": "Main check4 API PASS; supplemented by own lead facts: CLI --paged/--continuation/--range safe exit codes/tests, npm test 100/100 at 922557a (and 102/102 at 0.3.2, 105/105 staging 0.3.3), docs/contract/README/CHANGELOG/version/package/lock/tar synchronized, official strict fixtures, independent durable-review-max recheck PASS producer checks, consumer compatibility PASS arc-000010/run-000001 on 0.3.1 tar; no npm publish/deploy, tags v0.3.0 rejected/immutable, v0.3.1 stable, no edits outside assigned owner scope.",
+      "outcome": "PASS"
+    }
+  ],
+  "loopId": "loop-000001",
+  "runId": "run-000005",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}

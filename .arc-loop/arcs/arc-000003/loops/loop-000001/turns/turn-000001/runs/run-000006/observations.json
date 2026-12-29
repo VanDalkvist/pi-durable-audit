@@ -1,0 +1,28 @@
+{
+  "arcId": "arc-000003",
+  "assignmentSha256": "f1657b24255a73165c87bef151aafebe381c4ab88ca7f13331458fe4a8918c5b",
+  "checks": [
+    {
+      "evidence": "main real-archive verification message on 922557a exact tar b0d2652b...; durable-review-max recheck 0.3.1; modules/reader/test/nested-projection.test.mjs",
+      "id": "check-0001",
+      "observed": "Main real-archive replay on 922557a/0.3.1: Arc3 checks 1-2 PASS; nested projection counted 3914 nested items, reviewer thread 44525=162, editor thread not-observed null; codemode-only details.calls + native nestedCalls dedupe/ambiguous/cap and canary safety verified by independent review/recheck and tests.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "main real verification message; audit-plugin-max arc-000010/run-000001; durable-review-max recheck; modules/metrics/test/nested-metrics.test.mjs",
+      "id": "check-0002",
+      "observed": "Main real replay Arc3 check2 PASS: 3914 nested across real threads, reviewer 162 observe, editor not-observed null (never observed zero); absence!=zero metric states across phase/thread/total; new nested.* ids additive, existing callCount/incompleteCount preserved; consumer compatibility coordinated via audit-plugin-max arc-000010/run-000001 on 0.3.1 tar (53/53, old 0.2.3 compat separate); no raw args/results/names/paths.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "main real verification message; durable-review-max recheck; audit-plugin-max arc-000010/run-000001; npm test evidence",
+      "id": "check-0003",
+      "observed": "Main real-archive replay confirmed check3 real regression PASS; producer tests 100/100 at 922557a (nested/metrics 34, reader 47, contract 9, cli 4, integration 3), docs/version/package/tar synchronized; independent review durable-review-max PASS producer checks; consumer compatibility audit-plugin-max PASS; no npm publish/tag moves; all prior controls (paging, phases A/B on 0.3.1 synthetic, tasks 150/80, chronology, pure no-fs decoder, sectionCount, clean consumer) passed.",
+      "outcome": "PASS"
+    }
+  ],
+  "loopId": "loop-000001",
+  "runId": "run-000006",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}
