@@ -1,0 +1,45 @@
+{
+  "arcId": "arc-000007",
+  "decisionId": "decision-000001",
+  "evidence": [
+    {
+      "arcId": "arc-000007",
+      "checkId": "check-0001",
+      "criterionId": "ISC-1",
+      "loopId": "loop-000001",
+      "resultSha256": "c293c7eb2728615f7d55e2f33948687ab261f9f7a8fea704dcf9c2de3735c014",
+      "runId": "run-000003",
+      "turnId": "turn-000001"
+    },
+    {
+      "arcId": "arc-000007",
+      "checkId": "check-0002",
+      "criterionId": "ISC-2",
+      "loopId": "loop-000001",
+      "resultSha256": "c293c7eb2728615f7d55e2f33948687ab261f9f7a8fea704dcf9c2de3735c014",
+      "runId": "run-000003",
+      "turnId": "turn-000001"
+    },
+    {
+      "arcId": "arc-000007",
+      "checkId": "check-0003",
+      "criterionId": "ISC-3",
+      "loopId": "loop-000001",
+      "resultSha256": "c293c7eb2728615f7d55e2f33948687ab261f9f7a8fea704dcf9c2de3735c014",
+      "runId": "run-000003",
+      "turnId": "turn-000001"
+    },
+    {
+      "arcId": "arc-000007",
+      "checkId": "check-0004",
+      "criterionId": "ISC-4",
+      "loopId": "loop-000001",
+      "resultSha256": "c293c7eb2728615f7d55e2f33948687ab261f9f7a8fea704dcf9c2de3735c014",
+      "runId": "run-000003",
+      "turnId": "turn-000001"
+    }
+  ],
+  "schemaVersion": 3,
+  "summary": "Fixed pi-durable-audit Arc Loop wrapper per main readback: shared check/install/run anchored at project root, false --pinned removed, AGENTS.md documents shared assigned/restore + arc verify VERIFIED by assignment instrument.sourceSha256; final execution delegated to shared run (projects-home 9feaccf, sha256 96e894b5...). Verified post-assignment at c3a403bba5cdada70c0bd4e5f4e0daa7456e35c3: check current 0.41.1 sourceSha256 c5dfd3d3/treeSha256 52969b29, assigned current exit0/old instrument exit5, arc verify arc-000006 VERIFIED, 4 project tools active+really called, npm test 105/105, changes limited to AGENTS.md/scripts/arc-loop.mjs/arc-000007 records, pushed/read back origin/main=c3a403b, independent review arc-current-review-high PASS on 7566a7f and PASS on final delta; remaining negatives recorded (mid-run discipline for default wrapper path, network on check, shared sibling-package digest gap) forwarded to lead arc-harness-high. run-000002 recorded NOT_RUN as superseded during shared-tool transition; final evidence run-000003.",
+  "verdict": "reached"
+}
