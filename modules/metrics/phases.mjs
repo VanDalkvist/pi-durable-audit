@@ -43,45 +43,28 @@ export function hasKnownAuthorKind(entry) {
   return KNOWN_AUTHOR_KINDS.has(entry.authorKind);
 }
 
-function lineageIds(thread) {
-  const ids = [];
-  if (thread && typeof thread === "object") {
-    if (typeof thread.parentId === "string" && thread.parentId.length > 0) {
-      ids.push(thread.parentId);
-    }
-    if (
-      typeof thread.ownerConversationId === "string" &&
-      thread.ownerConversationId.length > 0 &&
-      !ids.includes(thread.ownerConversationId)
-    ) {
-      ids.push(thread.ownerConversationId);
-    }
-  }
-  return ids;
-}
-
 /**
  * Classify one `pi.harness.input` entry when native author metadata exists:
- * - "task": opens a task/follow-up phase (person, agent, or a main-conversation
- *   message whose author conversation is this thread's parent/owner lineage);
- * - "notification": never opens a phase (subagent report, plugin notice, or a
- *   conversation return/message without the main flag);
- * - "ambiguous": metadata present but insufficient to decide honestly.
+ * - "task": a message from a person, another session's agent, or an agent
+ *   conversation (main or sibling executor; `authorMain` and lineage do not
+ *   turn a real delegation into a notification). A safe conversation token is
+ *   required to attribute it.
+ * - "notification": a subagent run-outcome report or a plugin notification;
+ *   these never open task phases.
+ * - "ambiguous": metadata is present but cannot attribute the input honestly
+ *   (unknown/missing author kind, conversation without a safe conversation token).
  */
-export function classifyPhaseOpening(entry, thread) {
+export function classifyPhaseOpening(entry) {
   if (!entry || typeof entry !== "object") return "ambiguous";
   const kind = entry.authorKind;
   if (kind === "person" || kind === "agent") return "task";
   if (kind === "subagent" || kind === "plugin") return "notification";
   if (kind === "conversation") {
-    if (entry.authorMain !== true) return "notification";
     const authorConversationId =
       typeof entry.authorConversationId === "string" && entry.authorConversationId.length > 0
         ? entry.authorConversationId
         : null;
-    if (authorConversationId === null) return "ambiguous";
-    if (lineageIds(thread).includes(authorConversationId)) return "task";
-    return "ambiguous";
+    return authorConversationId === null ? "ambiguous" : "task";
   }
   return "ambiguous";
 }
@@ -104,17 +87,168 @@ export function legacyInputMarkerIndexes(entries) {
   return indexes.map((index) => ({ index, kind: "task" }));
 }
 
-/** Author-aware marker indexes for a thread in metadata mode. */
-export function taskOpeningMarkerIndexes(entries, thread) {
+/** Author-aware candidate marker indexes for a thread in metadata mode. */
+export function taskOpeningMarkerIndexes(entries) {
   const { harnessIndexes } = indexEntries(entries);
   if (harnessIndexes.length === 0) return [];
   const markers = [];
   for (const index of harnessIndexes) {
-    const classification = classifyPhaseOpening(entries[index], thread);
+    const classification = classifyPhaseOpening(entries[index]);
     if (classification === "task") markers.push({ index, kind: "task" });
     else if (classification === "ambiguous") markers.push({ index, kind: "ambiguous" });
   }
   return markers;
+}
+
+function metadataTaskPhases(entries, entriesDomain, method) {
+  if (entriesDomain === "unknown") {
+    return { phases: [], phaseEntries: [], phaseKinds: [], truncated: false };
+  }
+  const phases = [];
+  const phaseEntries = [];
+  const phaseKinds = [];
+  let open = null;
+  const startTimestampOf = (entry) => (isFiniteNumber(entry?.timestamp) ? entry.timestamp : null);
+
+  const pushUnterminated = (openerIndex, ambiguousInside) => {
+    const inputEntry = entries[openerIndex];
+    const selectedEntries = entries.slice(openerIndex);
+    const startTimestamp = startTimestampOf(inputEntry);
+    phases.push({
+      id: `phase-${phases.length + 1}`,
+      sequence: phases.length + 1,
+      inputEntryId: inputEntry.id,
+      startEntryId: inputEntry.id,
+      endEntryId: null,
+      endStatus: "unterminated",
+      startTimestamp,
+      endTimestamp: null,
+      durationMs: null,
+      completeness: startTimestamp === null ? "unknown" : "partial",
+      method,
+      basis: "derived",
+    });
+    phaseEntries.push(selectedEntries);
+    phaseKinds.push(ambiguousInside ? "ambiguous" : "task");
+  };
+
+  let index = 0;
+  while (index < entries.length) {
+    const entry = entries[index];
+    if (open !== null) {
+      if (entry?.kind === "pi.assistant" && entry.stopReason === "stop") {
+        const inputEntry = entries[open.openerIndex];
+        const selectedEntries = entries.slice(open.openerIndex, index + 1);
+        const startTimestamp = startTimestampOf(inputEntry);
+        let endTimestamp = null;
+        if (isFiniteNumber(entry.timestamp) && isFiniteNumber(entry.durationMs)) {
+          endTimestamp = entry.timestamp + entry.durationMs;
+        }
+        let ordered = true;
+        let previous = null;
+        for (const item of selectedEntries) {
+          if (isFiniteNumber(item.timestamp)) {
+            if (previous !== null && item.timestamp < previous) ordered = false;
+            previous = item.timestamp;
+          }
+        }
+        if (endTimestamp !== null && startTimestamp !== null && endTimestamp < startTimestamp) {
+          endTimestamp = null;
+          ordered = false;
+        }
+        const durationMs =
+          startTimestamp !== null && endTimestamp !== null && ordered
+            ? endTimestamp - startTimestamp
+            : null;
+        let completeness;
+        if (
+          open.ambiguousInside === false &&
+          endTimestamp !== null &&
+          startTimestamp !== null &&
+          ordered &&
+          entriesDomain === "complete"
+        ) {
+          completeness = "complete";
+        } else if (startTimestamp === null && endTimestamp === null) {
+          completeness = "unknown";
+        } else {
+          completeness = "partial";
+        }
+        phases.push({
+          id: `phase-${phases.length + 1}`,
+          sequence: phases.length + 1,
+          inputEntryId: inputEntry.id,
+          startEntryId: inputEntry.id,
+          endEntryId: entry.id,
+          endStatus: "final-stop",
+          startTimestamp,
+          endTimestamp,
+          durationMs,
+          completeness,
+          method,
+          basis: "derived",
+        });
+        phaseEntries.push(selectedEntries);
+        phaseKinds.push(open.ambiguousInside ? "ambiguous" : "task");
+        open = null;
+        index += 1;
+        continue;
+      }
+      if (entry?.kind === "pi.harness.input" && classifyPhaseOpening(entry) === "ambiguous") {
+        open.ambiguousInside = true;
+      }
+      index += 1;
+      continue;
+    }
+    if (entry?.kind === "pi.harness.input") {
+      const classification = classifyPhaseOpening(entry);
+      if (classification === "task") {
+        open = { openerIndex: index, ambiguousInside: false };
+        index += 1;
+        continue;
+      }
+      if (classification === "ambiguous") {
+        let next = entries.length;
+        for (let cursor = index + 1; cursor < entries.length; cursor += 1) {
+          if (entries[cursor]?.kind === "pi.harness.input") {
+            const classified = classifyPhaseOpening(entries[cursor]);
+            if (classified === "task" || classified === "ambiguous") {
+              next = cursor;
+              break;
+            }
+          }
+        }
+        const inputEntry = entry;
+        phases.push({
+          id: `phase-${phases.length + 1}`,
+          sequence: phases.length + 1,
+          inputEntryId: inputEntry.id,
+          startEntryId: inputEntry.id,
+          endEntryId: null,
+          endStatus: "unknown",
+          startTimestamp: startTimestampOf(inputEntry),
+          endTimestamp: null,
+          durationMs: null,
+          completeness: "unknown",
+          method,
+          basis: "derived",
+        });
+        phaseEntries.push(entries.slice(index, next));
+        phaseKinds.push("ambiguous");
+        index = next;
+        continue;
+      }
+    }
+    index += 1;
+  }
+  if (open !== null) pushUnterminated(open.openerIndex, open.ambiguousInside);
+  const truncated = phases.length > MAX_PHASES_PER_THREAD;
+  return {
+    phases: phases.slice(0, MAX_PHASES_PER_THREAD),
+    phaseEntries: phaseEntries.slice(0, MAX_PHASES_PER_THREAD),
+    phaseKinds: phaseKinds.slice(0, MAX_PHASES_PER_THREAD),
+    truncated,
+  };
 }
 
 /** Legacy ("input") or native-author ("metadata") mode for a thread. */
@@ -290,12 +424,7 @@ export function buildPhases(thread, entriesDomain) {
   if (mode === "legacy") {
     main = legacy;
   } else {
-    main = buildPhaseList(
-      entries,
-      entriesDomain,
-      taskOpeningMarkerIndexes(entries, thread),
-      PHASE_METHOD_TASK,
-    );
+    main = metadataTaskPhases(entries, entriesDomain, PHASE_METHOD_TASK);
   }
 
   const issues = [];

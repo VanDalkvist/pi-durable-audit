@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.2 (unreleased pre-release candidate; tags v0.3.0/v0.3.1 stay at cc55a6d/922557a)
+
+Real-archive replay follow-up for arc-000004 (main frozen-base verification FAIL saved as separate negative fact on 922557a):
+
+- **Phase opener rule fixed (metadata mode):** `subagent` run-outcome reports and `plugin` notifications never open task phases; `person`, `agent`, and `conversation` messages carrying a safe `authorConversationId` are task-like, including `conversation` with `authorMain=false` from a sibling/executor conversation (real delegation 27951→30203/30217). `authorMain`/lineage are no longer a gate that misclassifies real conversations as notifications; no ID heuristics and no revert to all inputs=task.
+- **Phase state semantics:** a new task phase opens only from idle (after a final stop); task-like or notification inputs arriving while a task phase is open stay inside its range and no longer split a running task into null-duration phases. A task input after a final stop opens a follow-up phase; unterminated phases stay partial/unknown.
+- **Ambiguity:** `unknown`/missing author kind or `conversation` with null safe token at idle yields an `unknown` phase (`PHASE_OPENING_UNKNOWN`, no invented times); the same ambiguity inside an open phase makes that phase `partial`/unknown rather than falsely complete.
+- **Controls:** new real-like A/B replay synthetic control proves conversation `main=false` opens 606022 ms / 264164 ms windows (85/46 pair shapes) with notifications staying inside; 44497-like multi-input long task yields one complete final-stop phase per stop (no null-spaced first phases); 513-entry/64-input control (49 conversation + 15 subagent) yields 2 complete final-stop phases and only `INPUT_PHASES_TRUNCATED` for legacy view; legacy unknown-author threads/narrow fixtures unchanged (`npm test 102/102`).
+- Version 0.3.2; earlier tags immutable. Real-archive replay by main still required before any reached assessment.
+
 ## 0.3.1 (unreleased pre-release candidate; tag v0.3.0 stays at cc55a6d)
 
 Independent review follow-up for 0.3.0 (ten findings fixed/reconciled; no tag moved):

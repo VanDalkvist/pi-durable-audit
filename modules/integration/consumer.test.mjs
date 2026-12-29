@@ -17,7 +17,7 @@ test("packed archive is allowlisted, installs in a clean consumer without Pi pee
     });
     assert.equal(pack.status, 0, pack.stderr);
     const tgz = pack.stdout.trim().split("\n").at(-1);
-    assert.match(tgz, /^pi-durable-audit-0\.3\.1\.tgz$/u);
+    assert.match(tgz, /^pi-durable-audit-0\.3\.2\.tgz$/u);
     const archive = join(work, tgz);
     // package allowlist: no tests, fixtures, research or lockfiles in the archive
     const listing = spawnSync("tar", ["-tzf", archive], { encoding: "utf8" });
@@ -84,7 +84,7 @@ test("packed archive is allowlisted, installs in a clean consumer without Pi pee
       cwd: consumer, encoding: "utf8",
     });
     assert.equal(cliRun.status, 0, cliRun.stderr);
-    assert.equal(cliRun.stdout.trim(), "0.3.1");
+    assert.equal(cliRun.stdout.trim(), "0.3.2");
     const metricsRun = spawnSync(
       process.execPath,
       ["--input-type=module", "-e",

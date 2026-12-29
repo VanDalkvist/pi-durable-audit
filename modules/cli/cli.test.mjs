@@ -14,11 +14,11 @@ const run = (args, options = {}) => spawnSync(process.execPath, [BIN, ...args], 
 test("help, version and schema are offline, stdout-only and exit 0", () => {
   const help = run(["--help"]);
   assert.equal(help.status, 0);
-  assert.match(help.stdout, /^pi-durable-audit 0\.3\.1/);
+  assert.match(help.stdout, /^pi-durable-audit 0\.3\.2/);
   assert.equal(help.stderr, "");
   const version = run(["--version"]);
   assert.equal(version.status, 0);
-  assert.equal(version.stdout.trim(), "0.3.1");
+  assert.equal(version.stdout.trim(), "0.3.2");
   const schema = run(["schema"]);
   assert.equal(schema.status, 0);
   assert.deepEqual(JSON.parse(schema.stdout), JSON.parse(readFileSync(join(HERE, "..", "contract", "atif-extension.schema.json"), "utf8")));
