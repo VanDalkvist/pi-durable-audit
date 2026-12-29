@@ -1,0 +1,33 @@
+{
+  "arcId": "arc-000004",
+  "assignmentSha256": "f23a542fb5882b6e2d304cbad8f35042d4e4febe487fd3f37c46c4aec478b278",
+  "checks": [
+    {
+      "evidence": "candidate 5d77f259c35373895355ee9b8127fced5ab07429; modules/reader/src/projection.mjs; modules/metrics/phases.mjs; npm test 102/102",
+      "id": "check-0001",
+      "observed": "Author/owner lineage projection unchanged from 0.3.1 (safe authorKind/authorMain/authorOutcome/authorConversationId + thread ownerConversationId); conversation projection now consumed correctly by phases: conversation main=false with safe token is task-like; raw names/text/paths not emitted.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "candidate 5d77f25; modules/metrics/phases.mjs; modules/metrics/test/phases.test.mjs (8 tests including real-like A/B, notification, ambiguity, 513/64); npm test 102/102",
+      "id": "check-0002",
+      "observed": "Metadata-mode phase rule fixed: subagent/plugin notifications never open phases; person/agent/conversation with safe authorConversationId are task-like including conversation main=false (real delegation 27951→30203/30217; no lineage/main gate, no ID heuristic); new phase opens only from idle after final stop; task-like/notification inputs while open stay inside phase (no null splits); follow-up after stop opens new phase; ambiguous unknown/missing author or conversation null token at idle -> unknown phase, inside open -> partial/unknown, never false complete; legacy unknown-author threads and inputPhases unchanged. Synthetic real-like A/B control yields 30210-style init, 606022/264164 task windows, follow-up; 44497-like multi-input task yields one complete final-stop phase per stop.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "candidate 5d77f25; modules/metrics/test/phases.test.mjs 513-entry/64-input and A/B tests; modules/integration/paging.test.mjs; npm test 102/102",
+      "id": "check-0003",
+      "observed": "513-entry/64-input synthetic control (49 conversation +15 subagent) now yields 2 complete final-stop task phases; 49 conversation messages with safe tokens (including mid-task main=false) do not split phases; notifications do not open; inputPhases legacy view truncated at 32 with INPUT_PHASES_TRUNCATED only; cap 33 true openers still PHASES_TRUNCATED; phase metrics/entries ranges consistent; phase across paged windows reconciliation test still passes. Real-archive replay required to confirm 30203/30217 and 44497 end-to-end.",
+      "outcome": "PASS"
+    },
+    {
+      "id": "check-0004",
+      "outcome": "NOT_RUN",
+      "reason": "Independent durable-review-max recheck at 5d77f25 and main real-archive replay (run-000009) are pending; check4 cannot be PASS before those."
+    }
+  ],
+  "loopId": "loop-000001",
+  "runId": "run-000007",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}
