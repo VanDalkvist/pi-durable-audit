@@ -8,6 +8,7 @@ import { makeTempDir, removeTempDir } from "./helpers.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "..", "..");
+const VERSION = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).version;
 
 test("packed archive is allowlisted, installs in a clean consumer without Pi peers and decodes ATIF", async () => {
   const work = await makeTempDir("pi-durable-audit-consumer-");
@@ -17,7 +18,7 @@ test("packed archive is allowlisted, installs in a clean consumer without Pi pee
     });
     assert.equal(pack.status, 0, pack.stderr);
     const tgz = pack.stdout.trim().split("\n").at(-1);
-    assert.match(tgz, /^pi-durable-audit-0\.3\.3\.tgz$/u);
+    assert.equal(tgz, `pi-durable-audit-${VERSION}.tgz`);
     const archive = join(work, tgz);
     // package allowlist: no tests, fixtures, research or lockfiles in the archive
     const listing = spawnSync("tar", ["-tzf", archive], { encoding: "utf8" });
@@ -85,7 +86,7 @@ test("packed archive is allowlisted, installs in a clean consumer without Pi pee
       cwd: consumer, encoding: "utf8",
     });
     assert.equal(cliRun.status, 0, cliRun.stderr);
-    assert.equal(cliRun.stdout.trim(), "0.3.3");
+    assert.equal(cliRun.stdout.trim(), VERSION);
     const metricsRun = spawnSync(
       process.execPath,
       ["--input-type=module", "-e",
