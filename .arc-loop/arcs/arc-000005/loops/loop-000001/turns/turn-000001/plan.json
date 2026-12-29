@@ -1,0 +1,27 @@
+{
+  "alternative": "Consumer reimplements merge/metrics or sums page metrics (rejected: second engine/blind sums/max32/columns); producer raises ATIF caps and re-encodes merged (rejected: caps unchanged, schema maxItems); expose compose from Node-only reader entry pulling fs/Pi peers (rejected: purity).",
+  "arcId": "arc-000005",
+  "checks": [
+    {
+      "criterion": "Pure public subpath ./compose (modules/compose/index.mjs) exports composePagedAudit(pages) and MAX_PAGED_CHAIN=64; accepts ordered non-empty decoded paged audit objects for one logical thread (<=64 pages), validates single-thread/identity/role/parent/owner consistency, chain/source/continuation/duplicates/ledger-once/truncation via mergePagedInputs, strips page-local computed phase issues, computes metrics/phases once; throws PagingMergeError with safe codes INVALID_PAGED_INPUT/PAGE_CHAIN_MISMATCH/SOURCE_MISMATCH/DUPLICATE_ID/LEDGER_DUPLICATE/LEDGER_MISSING/PAGE_LIMIT_EXCEEDED/THREAD_MISMATCH without echo; no fs/network/Pi peers/second decoder/second metrics engine.",
+      "id": "check-0001"
+    },
+    {
+      "criterion": "Returned {ok:true,audit} matches decoded audit fields (formatVersion/status/issues/source/bounds/paging/metrics/threads incl window,truncation,phases,inputPhases,thread+phase metrics, full merged entries/tasks in memory >500/512 allowed, ledger) with no ATIF re-encode; cross-window pairs/phases/ledger once/source/unknown-state-basis-coverage preserved; old 0.2.3/0.3.1/0.3.2 documents remain decode-compatible; docs/contract/README/CHANGELOG/version/package exports/files/lock/tar synchronized; D2/D3 review minors fixed; no raw/privacy fields or cap removal.",
+      "id": "check-0002"
+    },
+    {
+      "criterion": "Independent durable-review-max review on exact candidate, consumer real-API verification by audit-plugin-max/audit-map-impl-max (arc-000008 report pages path; 29 logical columns/13207 entries/16793 tasks/6480 pairs/ledger once in synthetic or real replay), full npm test + official strict fixtures + clean consumer tar install/imports, no npm publish/deploy/tag moves, no unassigned edits; process honesty recorded for staging branch prepared before Arc plan (negative process note, not hidden).",
+      "id": "check-0003"
+    }
+  ],
+  "falsifier": "Any fs/network/Pi import or second decoder/metrics engine; blind page metric summing or ATIF re-encode of merged >caps; silent acceptance of duplicate/missing ledger/source/thread mismatch/too many pages; raw values/tokens echoed in errors; stale page-local phase issues taint composed audit; old docs fail decode; consumer cannot verify exact API; review finding unfixed; npm publish/tag move.",
+  "goal": "Pure producer composePagedAudit API lets consumers compose decoded paged chains into one safe logical-thread audit without second engine or ATIF re-encode.",
+  "hypothesis": "A pure ./compose subpath wrapping mergePagedInputs+computeMetrics once with strict chain/thread/ledger validation and safe errors yields decoded-audit-shaped composed output for one thread, preserves coverage/unknown and cross-window facts, rejects malformed/mismatched chains, and lets consumer map one logical column per chain without blind sums or re-encoding.",
+  "intervention": "Publish this plan before merging 0.3.3 to main; note implementation was staged on temporary branch 05fcef1 before this plan (process negative note recorded honestly). Merge 0.3.3, verify 105/105 tests, tar bytes/exports/clean consumer, assign independent durable-review-max review at exact candidate, deliver tar/interface to audit-plugin-max and audit-map-impl-max for real-API verification, record facts and assess only on independent evidence; no npm publish/deploy/tag moves.",
+  "loopId": "loop-000001",
+  "loopSha256": "bdae28f71f500d1468b102767457269925ae0033b71f11e54b9aa165a430cdef",
+  "observation": "Consumer report 50 pages/29 threads fails INVALID_INPUT max32 and parent 9 windows become 9 columns; existing mergePagedInputs/computeMetrics only compose reader-normalized pages in producer tests; no public pure compose subpath existed at 0.3.2.",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}

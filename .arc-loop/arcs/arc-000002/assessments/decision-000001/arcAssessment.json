@@ -1,0 +1,45 @@
+{
+  "arcId": "arc-000002",
+  "decisionId": "decision-000001",
+  "evidence": [
+    {
+      "arcId": "arc-000002",
+      "checkId": "check-0001",
+      "criterionId": "ISC-1",
+      "loopId": "loop-000001",
+      "resultSha256": "f92178f4d72eb6ee495e44472e86011195aecbcae49d852fe8307b99f77508b2",
+      "runId": "run-000005",
+      "turnId": "turn-000001"
+    },
+    {
+      "arcId": "arc-000002",
+      "checkId": "check-0002",
+      "criterionId": "ISC-2",
+      "loopId": "loop-000001",
+      "resultSha256": "f92178f4d72eb6ee495e44472e86011195aecbcae49d852fe8307b99f77508b2",
+      "runId": "run-000005",
+      "turnId": "turn-000001"
+    },
+    {
+      "arcId": "arc-000002",
+      "checkId": "check-0003",
+      "criterionId": "ISC-3",
+      "loopId": "loop-000001",
+      "resultSha256": "f92178f4d72eb6ee495e44472e86011195aecbcae49d852fe8307b99f77508b2",
+      "runId": "run-000005",
+      "turnId": "turn-000001"
+    },
+    {
+      "arcId": "arc-000002",
+      "checkId": "check-0004",
+      "criterionId": "ISC-4",
+      "loopId": "loop-000001",
+      "resultSha256": "f92178f4d72eb6ee495e44472e86011195aecbcae49d852fe8307b99f77508b2",
+      "runId": "run-000005",
+      "turnId": "turn-000001"
+    }
+  ],
+  "schemaVersion": 3,
+  "summary": "Bounded paging/windows arc verified on candidate 922557a (tag v0.3.1, tar b0d2652b7a57925256ef2bf294c26f741b4dcd0bd958c9d808016811b45b74a9). Independent durable-review-max recheck PASS producer checks; main real-archive verification PASS checks 1-3 (50 pages, 29 threads, 13207 entries/16793 tasks exact IDs, 6480 pairs, ledger once 29) and check4 API PASS supplemented by CLI/review/consumer evidence; audit-plugin-max consumer compatibility for 0.3.1 PASS (arc-000010/run-000001). Negative history retained: 0.3.0 cc55a6d rejected for package/findings (run-000002) and v0.3.0 tag immutable; 0.3.1 fixes verified and tag v0.3.1 stable. No npm publish/deploy; no tag moves. Later 0.3.2 phase fix and 0.3.3 compose API are separate candidates and do not alter paging behavior verified here.",
+  "verdict": "reached"
+}

@@ -1,0 +1,7 @@
+{
+  "arcId": "arc-000005",
+  "arcSha256": "7d9b1eccd9a6661af2be121b027079da190e71749b591be6c570e74619864ad1",
+  "loopId": "loop-000001",
+  "question": "Can a pure public composePagedAudit(pages) API compose an ordered decoded paged chain for one logical thread with exact merged metrics/phases, safe validation, and no second engine or ATIF re-encode?",
+  "schemaVersion": 2
+}
