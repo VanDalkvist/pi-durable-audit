@@ -1,0 +1,28 @@
+{
+  "arcId": "arc-000005",
+  "assignmentSha256": "fd2a5d9d362705486482efd9c23f4aa0d0488f0f217322394b14944853fd9eaf",
+  "checks": [
+    {
+      "evidence": "durable-review-max independent review at ddb6b4d; modules/compose/index.mjs; modules/compose/compose.test.mjs; /tmp/pda-c33 clean install; probes; npm test 105/105",
+      "id": "check-0001",
+      "observed": "Pure public subpath ./compose (modules/compose/index.mjs) exports composePagedAudit(pages) and MAX_PAGED_CHAIN=64; package exports/files/tar include it (tar 31 files, fresh pack sha 2cf8eea45bc046f62d0bf1d6d6e7534d6504d86a8b3b30a4c210d1d78692a7ba); requires ordered non-empty decoded paged audit objects, exactly one thread per page (THREAD_MISMATCH), consistent id/role/parentId/ownerConversationId/present; delegates chain/source/continuation/duplicates/ledger-once/truncation to mergePagedInputs; strips page-local PHASES_TRUNCATED/INPUT_PHASES_TRUNCATED/PHASE_OPENING_UNKNOWN before merge; computeMetrics called once; safe PagingMergeError codes INVALID_PAGED_INPUT/PAGE_CHAIN_MISMATCH/SOURCE_MISMATCH/DUPLICATE_ID/LEDGER_DUPLICATE/LEDGER_MISSING/PAGE_LIMIT_EXCEEDED/THREAD_MISMATCH with message==code no echo; transitive imports have no node:*/@earendil-works/network and no encode/second decoder/second engine; clean consumer import works. Minor robustness nit: parentId presence and source.kind not enforced for forged pages (decoded pages always carry them).",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "durable-review-max independent review at ddb6b4d; modules/compose/index.mjs; modules/compose/compose.test.mjs; npm test 105/105; official atif strict fixtures; tar 31 files; docs",
+      "id": "check-0002",
+      "observed": "Composed {ok:true,audit} matches decoded audit fields (formatVersion/status/issues/source/bounds/paging/metrics/threads with window/truncation/phases/inputPhases/thread+phase metrics/full merged entries+tasks/ledger); never encodes ATIF (encode not imported; merged over-cap encode throws ATIF_EXTENSION_LIMIT_EXCEEDED); independent mixed entry-field-truncation probe: composed metrics and thread metrics canonical-equal non-paged reference and truncation identical; 1200 entries/1100 tasks in memory with cross-window pair matched=2, phase span, ledger once; incomplete prefix chain returns paging.complete=false/continuation non-null/status partial; old 0.2.3/0.3.1/0.3.2 docs remain decode-compatible (schema/decoder/fixtures unchanged, old-shape contract test); docs/contract/README/CHANGELOG/version 0.3.3/package exports/files/lock/tar synchronized; D2 metrics README phase rule synced and D3 A/B 85/46 pair assertions added and pass; no raw/privacy fields in new diff, caps unchanged.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "durable-review-max independent review at ddb6b4d; arc-000005 review run-000001",
+      "id": "check-0003",
+      "observed": "Producer-side evidence complete PASS: independent review on exact candidate ddb6b4d; full npm test 105/105; official strict fixtures; clean consumer tar install/imports; no npm publish; tags v0.3.2=5d77f25 and v0.3.3=ddb6b4d, older tags unmoved; process honesty recorded in arc-000005 plan. Pending process clause only: consumer real-API verification by audit-plugin-max/audit-map-impl-max (arc-000008 report pages path; 29 logical columns/13207 entries/16793 tasks/6480 pairs/ledger once) not yet recorded, and this recheck facts not yet recorded via arc observe.",
+      "outcome": "FAIL"
+    }
+  ],
+  "loopId": "loop-000001",
+  "runId": "run-000001",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}

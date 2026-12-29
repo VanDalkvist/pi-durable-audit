@@ -1,0 +1,28 @@
+{
+  "arcId": "arc-000005",
+  "assignmentSha256": "ee75f22a77998d90b75c8f96f29b1233824afa4c5ad3c482aa0b40ceac03ecc3",
+  "checks": [
+    {
+      "evidence": "durable-review-max review facts arc-000005/run-000001; audit-map-impl-max real-API verification message on tar 2cf8eea45bc046f62d0bf1d6d6e7534d6504d86a8b3b30a4c210d1d78692a7ba; npm test 105/105",
+      "id": "check-0001",
+      "observed": "Independent durable-review-max review at ddb6b4d verified pure ./compose export composePagedAudit(pages)/MAX_PAGED_CHAIN=64, single-thread chain validation, chain/source/continuation/duplicates/ledger-once delegation to mergePagedInputs, page-local computed phase issue stripping, single computeMetrics call, safe PagingMergeError codes without echo, no fs/network/Pi/second decoder/engine; tests 105/105; consumer audit-map-impl-max verified real ./compose from exact 0.3.3 tar in clean temp root without Pi/SQL.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "durable-review-max review facts run-000001; audit-map-impl-max real-API verification report on exact 0.3.3 tar; consumer report commit 8037b9ed6703c568937f5b372511846f23b8fd6e",
+      "id": "check-0002",
+      "observed": "Composed {ok:true,audit} shape/fields verified by independent review and audit-map report real-API tests: decode-compatible, entries/tasks full in memory >caps (510 entries/522 tasks merged without re-encode), cross-window call/result matched pair, ledger once, window/truncation/coverage/phases/inputPhases/thread+phase/total metrics, deterministic compact/details, frozen/overlay immutability, safe rejection of duplicate/chain/source/ledger/thread/multi-thread/non-paged/65-page errors without echo; report commit 8037b9e 31/31 pass 0 skipped with real 0.3.3 tar.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "audit-map-impl-max report explicitly notes remaining gate is main frozen-base 50-page replay; arc-000008 run-000002 assignment only; producer arc-000004 main 0.3.2/0.3.3 replay also pending",
+      "id": "check-0003",
+      "observed": "Producer and consumer real-API verification PASS for compose (review + audit-map report 31/31 with real 0.3.3 tar; no consumer changes needed), but full consumer real frozen-base 50-page replay (29 logical columns/13207 entries/16793 tasks/6480 matched pairs incl 8 cross-window/4 unmatched calls/0 unmatched results/ledger once) remains pending main/consumer integration, and audit-plugin-max separate verification of 0.3.3/arc-000008 not yet recorded. Recorded honestly until real replay evidence arrives.",
+      "outcome": "FAIL"
+    }
+  ],
+  "loopId": "loop-000001",
+  "runId": "run-000002",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}
