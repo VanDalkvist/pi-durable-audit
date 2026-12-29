@@ -1,0 +1,34 @@
+{
+  "arcId": "arc-000004",
+  "assignmentSha256": "aa5460572035bdacb7f97e3f2bd0b128ccc790799a3e86af38afdbb93f73ffa8",
+  "checks": [
+    {
+      "evidence": "modules/reader/src/projection.mjs:668-692,848-854; modules/contract/extension-schema.mjs; modules/contract/contract.test.mjs; npm test 102/102; clean install /tmp/pda-c32",
+      "id": "check-0001",
+      "observed": "Author/lineage projection unchanged from 0.3.1: pi.harness.input safe allowlist authorKind/authorMain/authorOutcome/authorConversationId and thread ownerConversationId; missing/unknown author stays explicit unknown/false/null/null without truncation; no raw names/ids/paths/text; extension schema unchanged (sha 24cf8990...) and additive optional; old 0.2.3-shaped doc validates/decodes; package version 0.3.2 SemVer.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "modules/metrics/phases.mjs:46-210; modules/metrics/test/phases.test.mjs; independent /tmp/pda-probe/phases32.mjs; official fixtures unchanged 0/3/0/chronology/0; npm test 102/102",
+      "id": "check-0002",
+      "observed": "Metadata phase rule fixed and verified: subagent/plugin never open phases; person/agent/conversation with safe authorConversationId are task-like incl. conversation main=false with no main/lineage gate and no ID heuristics (grep phases.mjs shows only token presence checks); new phase opens only from idle after final stop; mid-task task-like/notification inputs stay inside open phase without null splits; task input after final stop opens follow-up; ambiguous unknown/missing author or conversation null token yields unknown idle phase (unknown/null metrics, PHASE_OPENING_UNKNOWN) or partial final-stop phase when inside open (never false complete); legacy unknown-author threads and inputPhases keep input-to-first-final-stop-v1; A/B 606022/264164 and follow-up exclusion pass; narrow controls pass. Minor docs: modules/metrics/README.md still describes old lineage/main gate (D2); A/B synthetic test has unused pairs param (D3).",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "modules/metrics/test/phases.test.mjs; modules/integration/paging.test.mjs; /tmp/pda-probe/phases32.mjs; npm test 102/102",
+      "id": "check-0003",
+      "observed": "513-entry/64-input control (49 conversation messages incl. main=false safe tokens + 15 subagent notifications) yields 2 complete final-stop task phases (phase-1 entries 456, phase-2 48) and only INPUT_PHASES_TRUNCATED for legacy inputPhases (32); true >32 task openings yields PHASES_TRUNCATED (independent cap probe 32 phases + both truncation issues, partial); notifications-only yields phases [] and status ok; phase-scoped metrics consistent with thread/total (A/B/44497 probes; ambiguous phase metrics unknown/partial, no invented times); phases across paged windows reconciled via merge (existing paging tests pass).",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "npm test 102/102; /tmp/pda-c32 clean install CLI/imports; official fixtures; git ls-remote tags; arc show arc-000004",
+      "id": "check-0004",
+      "observed": "Producer-side evidence complete PASS: npm test 102/102; docs/contract/README/CHANGELOG/version 0.3.2/package/lock/tar synchronized (tar 30 files, fresh pack sha 59c205c7ecdeefeac805dcb4cd6a04973f34cdf23e3def96a1a1e2237e52e677, relative imports resolve, clean install CLI 0.3.2 + metrics/reader/schema imports work); official atif strict fixtures 0/3/0/chronology/0; no npm publish; tags v0.2.x/v0.3.0/v0.3.1 unmoved, v0.3.2 at candidate; run-000006 real-replay FAIL retained as negative history. Pending process clauses only: main real-archive replay run-000009 at 5d77f25 still AWAITING_RETURN; this recheck facts not yet recorded; consumer compatibility with audit-plugin-max for 0.3.2 not evidenced. Minor docs D2 (stale modules/metrics/README phase rule) and D3 (unused pairs param / 85-46 pair mention).",
+      "outcome": "FAIL"
+    }
+  ],
+  "loopId": "loop-000001",
+  "runId": "run-000008",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}
