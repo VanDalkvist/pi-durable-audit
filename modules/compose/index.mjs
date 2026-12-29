@@ -144,3 +144,62 @@ export function composePagedAudit(pages) {
     },
   };
 }
+
+/**
+ * Index exact outer tool-call identities in a validated decoded or composed audit.
+ * No payload, nested child result, semantic outcome or cross-thread join is inferred.
+ * Only a unique call and unique corresponding result are a matched pair.
+ */
+export function indexToolPairs(audit) {
+  const invalid = () => { throw Object.assign(new Error("INVALID_PAIR_INPUT"), { code: "INVALID_PAIR_INPUT" }); };
+  const hasId = value => typeof value === "string" && value.length > 0;
+  if (!isPlainObject(audit) || audit.formatVersion !== 1 || !Array.isArray(audit.threads)) invalid();
+  const pairs = [];
+  const seenThreads = new Set();
+  const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+  for (const thread of audit.threads) {
+    if (!isPlainObject(thread) || !hasId(thread.id) || seenThreads.has(thread.id) || !Array.isArray(thread.entries)) invalid();
+    seenThreads.add(thread.id);
+    const seenEntries = new Set();
+    const groups = new Map();
+    const group = id => {
+      if (!groups.has(id)) groups.set(id, { calls: [], results: [] });
+      return groups.get(id);
+    };
+    for (const entry of thread.entries) {
+      if (!isPlainObject(entry) || !hasId(entry.id) || seenEntries.has(entry.id)) invalid();
+      seenEntries.add(entry.id);
+      if (entry.kind === "pi.assistant") {
+        if (!Array.isArray(entry.toolCalls)) invalid();
+        for (const call of entry.toolCalls) {
+          if (!isPlainObject(call) || !hasId(call.id) || !hasId(call.name)) invalid();
+          group(call.id).calls.push({ entryId: entry.id, name: call.name });
+        }
+      } else if (entry.kind === "pi.tool-result") {
+        if (entry.toolCallId === null) {
+          pairs.push({ threadId: thread.id, toolCallId: null, state: "unknown-id", callEntryId: null, resultEntryId: null, callEntryIds: [], resultEntryIds: [entry.id], toolName: null, isError: null });
+        } else {
+          if (!hasId(entry.toolCallId)) invalid();
+          group(entry.toolCallId).results.push({ entryId: entry.id, name: entry.toolName, isError: entry.isError });
+        }
+      }
+    }
+    for (const [toolCallId, { calls, results }] of groups) {
+      const call = calls[0], result = results[0];
+      const state = calls.length > 1 || results.length > 1 ||
+        (call && result && hasId(result.name) && call.name !== result.name) ? "ambiguous"
+        : calls.length === 0 ? "orphan-result"
+        : results.length === 0 ? "unmatched-call" : "matched";
+      pairs.push({
+        threadId: thread.id, toolCallId, state,
+        callEntryId: state === "matched" ? call.entryId : null,
+        resultEntryId: state === "matched" ? result.entryId : null,
+        callEntryIds: calls.map(c => c.entryId).sort(compare),
+        resultEntryIds: results.map(r => r.entryId).sort(compare),
+        toolName: state === "matched" ? call.name : null,
+        isError: state === "matched" && typeof result.isError === "boolean" ? result.isError : null,
+      });
+    }
+  }
+  return pairs.sort((a, b) => compare(a.threadId, b.threadId) || compare(a.toolCallId ?? "", b.toolCallId ?? "") || compare(a.resultEntryIds[0] ?? "", b.resultEntryIds[0] ?? ""));
+}

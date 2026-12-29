@@ -103,7 +103,7 @@ test("packed archive is allowlisted, installs in a clean consumer without Pi pee
         decodeAtifAuditDocument,
         validateAtifAuditDocument,
       } from "pi-durable-audit/schema";
-      import { composePagedAudit } from "pi-durable-audit/compose";
+      import { composePagedAudit, indexToolPairs } from "pi-durable-audit/compose";
       const positive = readFileSync("positive.atif.jsonl", "utf8");
       const negative = readFileSync("negative.atif.jsonl", "utf8");
       const ok = validateAtifAuditDocument(positive);
@@ -119,6 +119,7 @@ test("packed archive is allowlisted, installs in a clean consumer without Pi pee
         totalCells: decoded.ok ? decoded.document.audit.metrics.length : null,
         canaryEcho: JSON.stringify(bad).includes("CANARY"),
         compose: typeof composePagedAudit === "function",
+        indexed: decoded.ok && Array.isArray(indexToolPairs(decoded.document.audit)) && indexToolPairs({formatVersion:1,threads:[{id:"t",entries:[{id:"1",kind:"pi.assistant",toolCalls:[{id:"c",name:"bash"}]},{id:"2",kind:"pi.tool-result",toolCallId:"c",toolName:"bash",isError:false}]}]}).some(p => p.state === "matched" && p.resultEntryId === "2"),
       }));
     `;
     // Pure decoder: removing the vendored official schema directory must not affect import/validation (no FS reads).
@@ -139,6 +140,7 @@ test("packed archive is allowlisted, installs in a clean consumer without Pi pee
     assert.ok(result.totalCells > 30);
     assert.equal(result.canaryEcho, false);
     assert.equal(result.compose, true);
+    assert.equal(result.indexed, true);
     // One copy of effect in the clean consumer tree.
     const effectDirs = [];
     const walk = (dir) => {

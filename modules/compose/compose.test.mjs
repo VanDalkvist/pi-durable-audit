@@ -13,7 +13,7 @@ import { readFrozenSnapshot } from "../reader/index.mjs";
 import { computeMetrics } from "../metrics/index.mjs";
 import { encodeAuditAtif } from "../contract/encode.mjs";
 import { decodeAtifAuditDocument, canonicalJson } from "../contract/index.mjs";
-import { composePagedAudit, MAX_PAGED_CHAIN } from "./index.mjs";
+import { composePagedAudit, indexToolPairs, MAX_PAGED_CHAIN } from "./index.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -79,6 +79,14 @@ test("composePagedAudit composes decoded >caps paging chain once: coverage, pair
     assert.equal(thread.phases[0].durationMs, fixture.expectedPhaseDurationMs);
     assert.ok(Array.isArray(thread.inputPhases));
     assert.ok(thread.metrics.some((cell) => cell.id === `thread:${fixture.threadId}:toolPairs.matched` && cell.value === 2));
+    const pairs = indexToolPairs(audit);
+    assert.equal(pairs.filter(p => p.state === "matched").length, 2);
+    const pageFor = id => decoded.findIndex(page => page.threads[0].entries.some(e => e.id === id));
+    assert.ok(pairs.some(p => p.state === "matched" && pageFor(p.callEntryId) !== pageFor(p.resultEntryId)), "actual pair crosses decoded page boundary");
+    for (const pair of pairs.filter(p => p.state === "matched")) {
+      assert.ok(thread.entries.find(e => e.id === pair.callEntryId).toolCalls.some(c => c.id === pair.toolCallId));
+      assert.equal(thread.entries.find(e => e.id === pair.resultEntryId).toolCallId, pair.toolCallId);
+    }
     assert.ok(audit.metrics.some((cell) => cell.id === "total:entries.total" && cell.value === 1200));
     assert.ok(audit.metrics.some((cell) => cell.id === "total:tasks.total" && cell.value === 1100));
     // Same producer merge via reader export gives identical canonical metrics.
@@ -164,4 +172,50 @@ test("compose subpath stays pure (no fs/network/Pi imports) and is exported by p
   const pkg = JSON.parse(readFileSync(join(HERE, "..", "..", "package.json"), "utf8"));
   assert.equal(pkg.exports["./compose"], "./modules/compose/index.mjs");
   assert.ok(pkg.files.includes("modules/compose/index.mjs"));
+});
+
+
+test("indexToolPairs scopes exact tool IDs, never pairs repeated command text or adjacent results", () => {
+  const assistant = (id, ...ids) => ({ id, kind: "pi.assistant", toolCalls: ids.map(id => ({ id, name: "bash" })) });
+  const result = (id, toolCallId, isError = false, extra = {}) => ({ id, kind: "pi.tool-result", toolCallId, toolName: "bash", isError, ...extra });
+  const audit = { formatVersion: 1, threads: [
+    { id: "A", entries: [assistant("1", "x", "y"), result("2", "y"), assistant("3", "z"), result("4", "z", true), result("5", "x")] },
+    { id: "B", entries: [assistant("1", "x"), result("2", "x")] },
+  ] };
+  const pairs = indexToolPairs(audit);
+  assert.deepEqual(pairs.map(p => [p.threadId, p.toolCallId, p.callEntryId, p.resultEntryId, p.state, p.isError]), [
+    ["A", "x", "1", "5", "matched", false], ["A", "y", "1", "2", "matched", false], ["A", "z", "3", "4", "matched", true], ["B", "x", "1", "2", "matched", false],
+  ]);
+  assert.equal(pairs.some(p => p.threadId === "A" && p.callEntryId === "1" && p.resultEntryId === "2" && p.toolCallId === "x"), false);
+  assert.equal(pairs.some(p => p.threadId === "B" && p.callEntryId === "1" && p.resultEntryId === "5"), false);
+  assert.deepEqual(indexToolPairs({ ...audit, threads: [...audit.threads].reverse().map(t => ({ ...t, entries: [...t.entries].reverse() })) }), pairs);
+});
+
+test("indexToolPairs preserves duplicate, missing, orphan and nested wrapper boundaries; no payload copied", () => {
+  const call = (id, toolId, name = "bash") => ({ id, kind: "pi.assistant", toolCalls: [{ id: toolId, name, arguments: { secret: "synthetic-only" } }] });
+  const result = (id, toolCallId, toolName = "bash", extra = {}) => ({ id, kind: "pi.tool-result", toolCallId, toolName, isError: false, ...extra });
+  const audit = { formatVersion: 1, threads: [{ id: "A", entries: [
+    call("1", "duplicate-call"), call("2", "duplicate-call"), result("3", "duplicate-call"),
+    call("4", "duplicate-result"), result("5", "duplicate-result"), result("6", "duplicate-result"),
+    call("7", "missing"), result("8", "orphan"), result("9", null),
+    call("10", "wrapper", "codemode"), result("11", "wrapper", "codemode", { nested: { present: true, count: 1, errorCount: 1 }, content: "synthetic-only" }),
+  ] }] };
+  const pairs = indexToolPairs(audit);
+  const by = id => pairs.find(p => p.toolCallId === id);
+  assert.equal(by("duplicate-call").state, "ambiguous");
+  assert.equal(by("duplicate-result").state, "ambiguous");
+  assert.equal(by("duplicate-call").callEntryId, null);
+  assert.equal(by("duplicate-result").resultEntryId, null);
+  assert.equal(by("missing").state, "unmatched-call");
+  assert.equal(by("orphan").state, "orphan-result");
+  assert.equal(by(null).state, "unknown-id");
+  assert.equal(by("wrapper").state, "matched");
+  assert.equal(by("wrapper").isError, false);
+  assert.equal(pairs.length, 6);
+  const mismatch = indexToolPairs({ formatVersion: 1, threads: [{ id: "A", entries: [call("1", "x"), result("2", "x", "other")] }] })[0];
+  assert.equal(mismatch.state, "ambiguous");
+  assert.equal(mismatch.resultEntryId, null);
+  assert.doesNotMatch(JSON.stringify(pairs), /synthetic-only|arguments|content|nested/);
+  assert.throws(() => indexToolPairs({ formatVersion: 1, threads: [audit.threads[0], audit.threads[0]] }), e => e.code === "INVALID_PAIR_INPUT");
+  assert.throws(() => indexToolPairs({ formatVersion: 1, threads: [{ id: "A", entries: [audit.threads[0].entries[0], audit.threads[0].entries[0]] }] }), e => e.code === "INVALID_PAIR_INPUT");
 });

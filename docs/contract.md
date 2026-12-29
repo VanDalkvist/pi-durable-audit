@@ -178,3 +178,7 @@ npm install --ignore-scripts ./pi-durable-audit-0.3.3.tgz
 ```
 
 The tarball installs only `effect` and `ajv`; optional Pi peers are not installed and `import "pi-durable-audit/schema"` never imports `@earendil-works/*`. A consumer (for example Arc Loop Audit's report/adapter) depends on `pi-durable-audit` and calls `decodeAtifAuditDocument`; it defines no second field schema, no second metric engine and no ATIF reimplementation. Official ATIF v2.0 validation can additionally be run with the Python CLI `atif` 2.0.0.
+
+### Exact outer pair identity (development candidate)
+
+The existing `pi-durable-audit/compose` pure subpath also exports `indexToolPairs(audit)` for a validated decoded single or composed audit. It groups by exact `threadId` + `toolCallId`, emits deterministic address arrays and only gives `matched` with direct call/result entry IDs for unique pairs without contradictory observed tool names. Other states are `ambiguous`, `unmatched-call`, `orphan-result`, `unknown-id`; null IDs and incomplete coverage never establish absence or execution success. Duplicate thread/entry IDs or malformed identity input fail closed with `INVALID_PAIR_INPUT` without echo. The function emits only explicit outer identity/status fields and does not change ATIF, metrics, schemas, paging or CLI. `isError` describes the outer wrapper; child status/result and semantic consequence require separately authorized native source inspection. The immutable v0.3.3 tag is not modified.
