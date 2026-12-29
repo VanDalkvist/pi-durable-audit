@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // Project-local entry for starting NEW Arc Loop work in pi-durable-audit.
 // It checks the latest stable Git tag of VanDalkvist/arc-loop through the shared
-// projects-home tool and refuses to silently run a stale or missing local CLI.
-// Between works a newer stable tag is installed into this project's .agent-tools
-// (old CLI is backed up by the shared tool). Every check, install and CLI call
-// uses this project's root as cwd, so it is safe to invoke from any directory.
+// projects-home tool and refuses to silently run a stale, absent or identity-
+// mismatched local CLI. Between works a newer stable tag is installed into this
+// project's .agent-tools (old CLI is backed up by the shared tool).
+// Every check, install and CLI call is anchored by the shared tool at this
+// project's Git root, so the wrapper is safe to invoke from any directory.
 // This wrapper has no pinned/bypass mode: continuing an already-assigned run with
-// its exact recorded CLI is documented in AGENTS.md.
+// its exact recorded CLI is documented in AGENTS.md (shared assigned/restore/run).
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
@@ -17,19 +18,9 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const shared = process.env.ARC_LOOP_CLI_TOOL
   ?? join(homedir(), "Projects", "tools", "setup", "arc-loop-cli.sh");
 const cliArgs = process.argv.slice(2);
-const cliJs = join(root, ".agent-tools", "node_modules", "arc-loop", "dist", "composition", "arc-loop.js");
 
 function run(cmd, argv) {
   return spawnSync(cmd, argv, { cwd: root, stdio: ["ignore", "pipe", "pipe"], encoding: "utf8" });
-}
-
-function runCli() {
-  if (!existsSync(cliJs)) {
-    console.error(`arc-loop: missing local CLI at ${cliJs}; run: bash ${shared} install ${root}`);
-    process.exit(4);
-  }
-  const result = spawnSync(process.execPath, [cliJs, ...cliArgs], { cwd: root, stdio: "inherit" });
-  process.exit(result.status ?? 1);
 }
 
 if (!existsSync(shared)) {
@@ -48,9 +39,18 @@ if (checked.status === 3 || checked.status === 4) {
   }
   checked = run("bash", [shared, "check", root]);
 }
+if (checked.status === 5) {
+  process.stderr.write(checked.stdout + checked.stderr);
+  console.error(`arc-loop: installed CLI build identity does not match the verified release; refusing to run. Repair between works with: bash ${shared} install ${root}`);
+  process.exit(5);
+}
 if (checked.status !== 0) {
   process.stderr.write(checked.stdout + checked.stderr);
   console.error("arc-loop: could not confirm installed CLI matches the latest stable tag; refusing to run");
   process.exit(checked.status || 1);
 }
-runCli();
+
+// Shared run re-verifies installed identity, anchors cwd to the project root and
+// executes the verified dist entry; stdout/stderr/exit status belong to the CLI.
+const result = spawnSync("bash", [shared, "run", root, "--", ...cliArgs], { cwd: root, stdio: "inherit" });
+process.exit(result.status ?? 1);
