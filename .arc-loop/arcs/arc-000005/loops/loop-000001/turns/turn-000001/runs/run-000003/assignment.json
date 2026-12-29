@@ -1,0 +1,28 @@
+{
+  "arcId": "arc-000005",
+  "checks": [
+    {
+      "criterion": "Pure public subpath ./compose (modules/compose/index.mjs) exports composePagedAudit(pages) and MAX_PAGED_CHAIN=64; accepts ordered non-empty decoded paged audit objects for one logical thread (<=64 pages), validates single-thread/identity/role/parent/owner consistency, chain/source/continuation/duplicates/ledger-once/truncation via mergePagedInputs, strips page-local computed phase issues, computes metrics/phases once; throws PagingMergeError with safe codes INVALID_PAGED_INPUT/PAGE_CHAIN_MISMATCH/SOURCE_MISMATCH/DUPLICATE_ID/LEDGER_DUPLICATE/LEDGER_MISSING/PAGE_LIMIT_EXCEEDED/THREAD_MISMATCH without echo; no fs/network/Pi peers/second decoder/second metrics engine.",
+      "id": "check-0001"
+    },
+    {
+      "criterion": "Returned {ok:true,audit} matches decoded audit fields (formatVersion/status/issues/source/bounds/paging/metrics/threads incl window,truncation,phases,inputPhases,thread+phase metrics, full merged entries/tasks in memory >500/512 allowed, ledger) with no ATIF re-encode; cross-window pairs/phases/ledger once/source/unknown-state-basis-coverage preserved; old 0.2.3/0.3.1/0.3.2 documents remain decode-compatible; docs/contract/README/CHANGELOG/version/package exports/files/lock/tar synchronized; D2/D3 review minors fixed; no raw/privacy fields or cap removal.",
+      "id": "check-0002"
+    },
+    {
+      "criterion": "Independent durable-review-max review on exact candidate, consumer real-API verification by audit-plugin-max/audit-map-impl-max (arc-000008 report pages path; 29 logical columns/13207 entries/16793 tasks/6480 pairs/ledger once in synthetic or real replay), full npm test + official strict fixtures + clean consumer tar install/imports, no npm publish/deploy/tag moves, no unassigned edits; process honesty recorded for staging branch prepared before Arc plan (negative process note, not hidden).",
+      "id": "check-0003"
+    }
+  ],
+  "instrument": {
+    "sourceSha256": "5f3e2798da2fc4dd3216e9ec07fa5b9e35f509daea2f1ba2891849d00908da4f"
+  },
+  "loopId": "loop-000001",
+  "planSha256": "2ed8bea580ee89814c2b86e4b5c848f9f92a683b715140e4cc3e1f0d6fb1905f",
+  "revision": "ddb6b4d03e907dc95f9e73caa170f72d20678ade",
+  "runId": "run-000003",
+  "sample": "main-real-50page-verification",
+  "schemaVersion": 2,
+  "target": "main-real-50page-and-compose-verification",
+  "turnId": "turn-000001"
+}

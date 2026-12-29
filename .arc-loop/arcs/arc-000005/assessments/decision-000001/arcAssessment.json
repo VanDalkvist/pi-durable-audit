@@ -1,0 +1,36 @@
+{
+  "arcId": "arc-000005",
+  "decisionId": "decision-000001",
+  "evidence": [
+    {
+      "arcId": "arc-000005",
+      "checkId": "check-0001",
+      "criterionId": "ISC-1",
+      "loopId": "loop-000001",
+      "resultSha256": "8a50ff8033b75303cdc7f3984e4f118b11aa3c6739600fec6ea45b24a84e9470",
+      "runId": "run-000003",
+      "turnId": "turn-000001"
+    },
+    {
+      "arcId": "arc-000005",
+      "checkId": "check-0002",
+      "criterionId": "ISC-2",
+      "loopId": "loop-000001",
+      "resultSha256": "8a50ff8033b75303cdc7f3984e4f118b11aa3c6739600fec6ea45b24a84e9470",
+      "runId": "run-000003",
+      "turnId": "turn-000001"
+    },
+    {
+      "arcId": "arc-000005",
+      "checkId": "check-0003",
+      "criterionId": "ISC-3",
+      "loopId": "loop-000001",
+      "resultSha256": "8a50ff8033b75303cdc7f3984e4f118b11aa3c6739600fec6ea45b24a84e9470",
+      "runId": "run-000003",
+      "turnId": "turn-000001"
+    }
+  ],
+  "schemaVersion": 3,
+  "summary": "Pure paged-chain composition API arc verified on candidate 0.3.3 (commit ddb6b4d03e907dc95f9e73caa170f72d20678ade, tag v0.3.3, tar 2cf8eea45bc046f62d0bf1d6d6e7534d6504d86a8b3b30a4c210d1d78692a7ba). ./compose exports composePagedAudit(pages) with single-thread <=64 chain validation, mergePagedInputs delegation, page-local phase issue stripping, computeMetrics once, decoded-audit-shaped {ok:true,audit}, safe PagingMergeError codes no echo, no fs/network/Pi/second engine/ATIF re-encode; independent durable-review-max PASS; consumer audit-map-impl-max report 8037b9e 31/31 with exact 0.3.3 tar and main real 50-page replay PASS (29 logical columns, 50 pages, 13207 unique entries, 16793 tasks, 6480 matched pairs incl 8 cross-window, 4 unmatched calls, 0 orphans, ledger once 29, frozen/overlay unchanged, continuation token never rendered); D2/D3 fixed; npm test 105/105; old 0.2.3/0.3.1/0.3.2 docs decode-compatible; no npm publish/deploy/tag moves. Process negative note retained: implementation staged on branch before arc-000005 plan; recorded honestly in plan/assessment.",
+  "verdict": "reached"
+}

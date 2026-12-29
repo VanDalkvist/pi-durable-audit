@@ -1,0 +1,34 @@
+{
+  "arcId": "arc-000004",
+  "assignmentSha256": "23dd79bebbc50ed5a3a345e5fb1273c3d10f66fd7eb721b47539415d857f18d9",
+  "checks": [
+    {
+      "evidence": "main frozen-base real replay results reported via audit-map-impl-max on 0.3.3 exact tar 2cf8eea45bc046f62d0bf1d6d6e7534d6504d86a8b3b30a4c210d1d78692a7ba (commit ddb6b4d); frozen archive 59f0dc6f.../WAL 67e433e6...; assignment arc-000004/run-000009",
+      "id": "check-0001",
+      "observed": "Main frozen-base real replay (exact 0.3.3 tar 2cf8eea4...; phase code identical to 0.3.2 5d77f25; 29 threads/roles from coverage.json): input entries 30394 (thread 30203) and 30397 (thread 30217) expose authorKind=conversation, authorMain=false, authorOutcome=null, authorConversationId=27951; keys authorConversationId/authorKind/authorMain/authorOutcome/kind/timestamp/durationMs/id; no raw names/text/paths.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "main frozen-base real replay results on 0.3.3 tar 2cf8eea4...; producer tests 105/105 include real-like A/B 85/46 controls",
+      "id": "check-0002",
+      "observed": "Main real replay: 30203 phases=3 all final-stop/complete; phase-2 input/start 30394→end 30845 duration 606022 ms method task-input-to-first-final-stop-v1, phase toolPairs.matched=85 coverage85/85 matching legacy inputPhases phase-2; 30217 phases=3 all final-stop/complete; phase-2 30397→30714 duration 264164 ms, matched=46 coverage46/46 matching legacy; no null durations on these threads. Conversation main=false sibling delegation opens tasks correctly; subagent/plugin notifications never open.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "main frozen-base real replay results on 0.3.3 tar 2cf8eea4...; modules/metrics/test/phases.test.mjs 102/105 tests; real replay run-000009",
+      "id": "check-0003",
+      "observed": "Main real replay thread 44497: 513 unique entries / 504 unique tasks across 2 pages; new phases=6 all final-stop/complete with nullDurations=0 (first three durations 5081487, 8948, 9166 ms; old 922557a had null there); legacy inputPhases count32 partial with INPUT_PHASES_TRUNCATED preserved honestly; phase entries.total [439,2,2,2,2,62] sum509 <=513 (entries before first opener not falsely phased); phase toolPairs.matched [215,0,0,0,0,29] sum244 == thread 244 no double count; paging complete; 30203 phase entries sum154 == thread154 and pairs86 == thread86; 30217 sum84/46 match; 513/64 synthetic controls pass.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "main frozen-base real replay results on 0.3.3; audit-map-impl-max real 50-page replay report; durable-review-max recheck; arc-000004/run-000009",
+      "id": "check-0004",
+      "observed": "Main real replay + producer/consumer evidence: exact tar sha match 2cf8eea4..., 31 files incl compose, exports ./compose, version/docs/README/CHANGELOG/contract 0.3.3 sync, npm test 105/105, durable-review-max PASS producer/review, consumer compatibility report 31/31 with exact 0.3.3 and real 50-page replay (29 columns/13207 entries/16793 tasks/6480 pairs/4 unmatched calls/0 orphans/ledger once 29), tags immutable v0.3.0/v0.3.1/v0.3.2/v0.3.3, no npm publish/deploy; main replay recorded.",
+      "outcome": "PASS"
+    }
+  ],
+  "loopId": "loop-000001",
+  "runId": "run-000009",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}

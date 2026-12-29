@@ -1,0 +1,28 @@
+{
+  "arcId": "arc-000005",
+  "assignmentSha256": "e298d9574fb9b52fed1888693cad6c3b9b480913f98125b0d469955d0edacbe1",
+  "checks": [
+    {
+      "evidence": "durable-review-max review run-000001 facts; audit-map-impl-max real-API verification on exact 0.3.3 tar; main/consumer real 50-page replay report",
+      "id": "check-0001",
+      "observed": "Independent durable-review-max review at ddb6b4d + consumer real-API verification confirmed pure ./compose composePagedAudit(pages)->{ok:true,audit}/MAX_PAGED_CHAIN=64; single-thread chain validation, chain/source/continuation/duplicates/ledger-once via mergePagedInputs, page-local computed phase issues stripped, computeMetrics once; safe PagingMergeError codes no echo; no fs/network/Pi/second decoder/engine; producer 105/105 tests and clean consumer import.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "durable-review-max review run-000001; audit-map-impl-max real-API report on 0.3.3 tar 2cf8eea4...; consumer report commit 8037b9ed6703c568937f5b372511846f23b8fd6e",
+      "id": "check-0002",
+      "observed": "Composed audit shape/fields match decoded audit and verified with real producer 0.3.3 tar: report commit 8037b9e 31/31 tests 0 skipped; cross-window pair matched, ledger once, merged 510 entries/522 tasks beyond caps without re-encode, duplicate/chain/source/ledger/thread/multi-thread/non-paged/65-page rejections safe no echo, deterministic compact/details, frozen+overlay immutability, old 0.2.3/0.3.1/0.3.2 single-doc compatibility retained; no raw/privacy fields/cap removal; docs/version/tar/package 0.3.3 synchronized; D2/D3 fixed.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "main frozen-base real 50-page replay results reported via audit-map-impl-max; report commit 8037b9e; exact producer 0.3.3 tar 2cf8eea45bc046f62d0bf1d6d6e7534d6504d86a8b3b30a4c210d1d78692a7ba; assignment arc-000005/run-000003",
+      "id": "check-0003",
+      "observed": "Consumer real 50-page replay PASS on report 8037b9e + exact producer 0.3.3 tar: 29 logical columns/sessions, 50 pages, 13207 unique entries, 16793 unique tasks, total matched pairs 6480 (page-level 6472 + 8 cross-window pairs), 4 truly unmatched calls, 0 orphan results, ledger present once on all 29 threads; details facts 27351 unique, unreachable cells 0; compact map 499 rows/4774 cells deterministic; frozen+overlay invariants unchanged and continuation token never rendered; producer tests 105/105; independent review PASS; no npm publish/deploy/tag moves; consumer arc-000008 real replay PASS.",
+      "outcome": "PASS"
+    }
+  ],
+  "loopId": "loop-000001",
+  "runId": "run-000003",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}

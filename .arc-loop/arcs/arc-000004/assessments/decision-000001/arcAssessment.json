@@ -1,0 +1,45 @@
+{
+  "arcId": "arc-000004",
+  "decisionId": "decision-000001",
+  "evidence": [
+    {
+      "arcId": "arc-000004",
+      "checkId": "check-0001",
+      "criterionId": "ISC-1",
+      "loopId": "loop-000001",
+      "resultSha256": "e5c05e1428ac39424516604dd5f295dcc24aa81946cd0a02bb2c497bcc2b9dc6",
+      "runId": "run-000009",
+      "turnId": "turn-000001"
+    },
+    {
+      "arcId": "arc-000004",
+      "checkId": "check-0002",
+      "criterionId": "ISC-2",
+      "loopId": "loop-000001",
+      "resultSha256": "e5c05e1428ac39424516604dd5f295dcc24aa81946cd0a02bb2c497bcc2b9dc6",
+      "runId": "run-000009",
+      "turnId": "turn-000001"
+    },
+    {
+      "arcId": "arc-000004",
+      "checkId": "check-0003",
+      "criterionId": "ISC-3",
+      "loopId": "loop-000001",
+      "resultSha256": "e5c05e1428ac39424516604dd5f295dcc24aa81946cd0a02bb2c497bcc2b9dc6",
+      "runId": "run-000009",
+      "turnId": "turn-000001"
+    },
+    {
+      "arcId": "arc-000004",
+      "checkId": "check-0004",
+      "criterionId": "ISC-4",
+      "loopId": "loop-000001",
+      "resultSha256": "e5c05e1428ac39424516604dd5f295dcc24aa81946cd0a02bb2c497bcc2b9dc6",
+      "runId": "run-000009",
+      "turnId": "turn-000001"
+    }
+  ],
+  "schemaVersion": 3,
+  "summary": "Metadata-native task phases arc verified on candidate 0.3.3 (commit ddb6b4d03e907dc95f9e73caa170f72d20678ade, tag v0.3.3, tar 2cf8eea45bc046f62d0bf1d6d6e7534d6504d86a8b3b30a4c210d1d78692a7ba; phase code identical to 0.3.2 5d77f25). Negative history retained: 0.3.1 922557a failed main real replay (run-000006: 30203/30217 task windows missed, 44497 first three null); 0.3.2 fixed rule: notifications subagent/plugin never open, person/agent/conversation with safe token task-like incl main=false (27951 delegation), new phase only from idle after final stop, mid-task inputs stay inside (no null split), ambiguous unknown/partial not false complete, legacy inputPhases unchanged. Main real frozen-base replay PASS all checks: 30203 phase-2 30394→30845 606022ms/85 pairs, 30217 30397→30714 264164ms/46 pairs, 44497 6 complete phases nullDurations=0 with legacy inputPhases truncated honestly; independent durable-review-max PASS; consumer compatibility audit-map-impl-max report 31/31 + real 50-page replay (29 columns/13207 entries/16793 tasks/6480 pairs/ledger once); npm test 105/105; no npm publish/tag moves. Earlier failing run-000006 retained; arc reached only after fix verified.",
+  "verdict": "reached"
+}
