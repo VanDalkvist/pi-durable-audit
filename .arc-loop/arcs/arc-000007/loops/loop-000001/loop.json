@@ -1,0 +1,7 @@
+{
+  "arcId": "arc-000007",
+  "arcSha256": "72c7e03064a95d76047e59cc85585b53e1f246d66f1fe59938b174ab60efba47",
+  "loopId": "loop-000001",
+  "question": "Can the pi-durable-audit Arc Loop wrapper run only against its own project root from any caller directory and stop presenting an unverified copy as a pinned continuation, while documenting the shared exact archived CLI path for already-assigned runs?",
+  "schemaVersion": 2
+}
