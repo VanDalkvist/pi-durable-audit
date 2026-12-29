@@ -1,0 +1,32 @@
+{
+  "arcId": "arc-000007",
+  "checks": [
+    {
+      "criterion": "scripts/arc-loop.mjs passes the wrapper project root as cwd for shared check/install and for the Arc Loop CLI, so invoking it from any other directory operates only on pi-durable-audit (.arc-loop/arc-loop.tools.json) and never reads or modifies the caller's project; verified by running a read-only command from /tmp and confirming pi-durable-audit data is read and no files are created in the caller directory.",
+      "id": "check-0001"
+    },
+    {
+      "criterion": "The misleading --pinned bypass is removed; no option claims pinned continuation without matching the assignment's recorded instrument sourceSha256; AGENTS.md documents the safe exact path for continuing an already-assigned run via the shared preserved/backup archived CLI invoked from the project root and compared with assignment instrument, with no mid-run update or history rewrite; negative control shows --pinned is no longer accepted.",
+      "id": "check-0002"
+    },
+    {
+      "criterion": "Shared arc-loop-cli.sh is reused (no duplicated installer); coordination facts with arc-harness-high and arc-audit-current-high are recorded; after publishing the candidate address, independent review is requested from arc-current-review-high and findings are addressed; changes committed with --only on main, pushed and read back; npm test 105/105; no package/runtime/dependency change.",
+      "id": "check-0003"
+    },
+    {
+      "criterion": "Existing latest-stable check/auto-install behavior and the four connected project tools remain intact after the fix, previous .arc-loop history is untouched, and changes are limited to scripts/arc-loop.mjs, AGENTS.md and arc-000007 records.",
+      "id": "check-0004"
+    }
+  ],
+  "instrument": {
+    "sourceSha256": "c5dfd3d301f9e716e4c7db33b4af8bc98da15eb39fa959930ac4913ffd5f68b3"
+  },
+  "loopId": "loop-000001",
+  "planSha256": "f8e7021e78dcfa94e91009e60683de4447d09f2dd45f13445e1020bc1ea0e047",
+  "revision": "c3a403bba5cdada70c0bd4e5f4e0daa7456e35c3",
+  "runId": "run-000003",
+  "sample": "wrapper-shared-run-final",
+  "schemaVersion": 2,
+  "target": "pi-durable-audit Arc Loop wrapper using shared run and assigned/restore continuation docs",
+  "turnId": "turn-000001"
+}

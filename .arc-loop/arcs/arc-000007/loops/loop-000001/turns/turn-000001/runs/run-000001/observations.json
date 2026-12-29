@@ -1,0 +1,34 @@
+{
+  "arcId": "arc-000007",
+  "assignmentSha256": "d04d4872d2bf4edb236a25001fc4019dd298034677c039c96454cb7a1b9b8630",
+  "checks": [
+    {
+      "evidence": "grep -n 'cwd' scripts/arc-loop.mjs; node scripts/arc-loop.mjs prepare --all-tools --json and arc list --json from /tmp/foreign-cwd-test2; independent review report",
+      "id": "check-0001",
+      "observed": "scripts/arc-loop.mjs run() and runCli() spawnSync both pass cwd:root (grep lines 23,31); from fresh empty /tmp/foreign-cwd-test2 wrapper prepare --all-tools --json returned project=/Users/vanya/Projects/pi-durable-audit total_tools=9 arcs=7, arc list --json returned arc-000001..arc-000007; /tmp/foreign-cwd-test2 stayed empty (dir_contents_count=0). Independent reviewer arc-current-review-high confirmed PASS with own /tmp/foreign-cwd-test probe (arcs of pi-durable-audit read, foreign listing unchanged).",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "grep -n pinned scripts/arc-loop.mjs; node scripts/arc-loop.mjs --pinned arc list --json (exit 2); arc verify arc-000006 --address ... (state VERIFIED); independent review report",
+      "id": "check-0002",
+      "observed": "--pinned branch/flag removed from scripts/arc-loop.mjs (only explanatory comment); node scripts/arc-loop.mjs --pinned arc list --json exits 2 with native UNKNOWN flag; reviewer confirmed code has no pinned branch and --pinned command exit 2 (native --pinned --version prints version early, not a continuation bypass). AGENTS.md rewritten to document exact continuation by assignment instrument.sourceSha256 via native arc-loop arc verify <arc> --address <address> --json -> VERIFIED, preserved/cli-backups restore if another state (HISTORICAL etc.), no version-name matching, no history rewrite; reviewer verified current CLI gives VERIFIED for arc-000006 and preserved 0.32.0 gives HISTORICAL. Reviewer note that archived-version-to-sha mapping needed clarification is addressed in follow-up AGENTS.md commit.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "git diff --name-only 57236f6..7566a7f; npm test; git ls-remote origin refs/heads/main; independent review report from arc-current-review-high; sent coordination messages",
+      "id": "check-0003",
+      "observed": "Shared ~/Projects/tools/setup/arc-loop-cli.sh reused via wrapper (no project installer; env override ARC_LOOP_CLI_TOOL); coordination messages sent to arc-harness-high and arc-audit-current-high; independent review requested and returned from arc-current-review-high on published candidate 7566a7f45a5eef6e423d00d0910e00ef74aab53e with PASS on all four points and non-blocking notes; reviewer found shared-tool version-only check gap and preserved gap, forwarded to arc-harness-high; npm test 105/105 pass 0 fail 0 skipped; git diff --name-only 57236f6..7566a7f shows AGENTS.md and scripts/arc-loop.mjs only (plus arc-000007 plan records); package.json untouched; candidate pushed and read back origin/main=7566a7f.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "tools list --json; arc-loop tools call <id> --json for all four; arc verify; git status/diff",
+      "id": "check-0004",
+      "observed": "Latest-stable behavior intact: node scripts/arc-loop.mjs --version=0.41.1 exit 0; shared check current 0.41.1; tools list 9 connections with 4 requested active (experience-guide, harness-change-guide, harness-repetition-sensor, repeated-work-guide); all four called post-assignment with safe synthetic payloads exit 0 (experience-guide scope candidate-lessons-not-transfer-decision; harness-change-guide guide-questions-not-decision; repeated-work-guide guide-questions-not-decision; harness-repetition-sensor comparison-input-not-judgement); prior arcs 1-6 files unchanged; changes limited to AGENTS.md, scripts/arc-loop.mjs and arc-000007 records.",
+      "outcome": "PASS"
+    }
+  ],
+  "loopId": "loop-000001",
+  "runId": "run-000001",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}

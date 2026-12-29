@@ -1,0 +1,30 @@
+{
+  "arcId": "arc-000007",
+  "assignmentSha256": "d52708d7532d3f7696c1e7bdd08e3daa6f401ccb0575054eff489025708a6daf",
+  "checks": [
+    {
+      "id": "check-0001",
+      "outcome": "NOT_RUN",
+      "reason": "Superseded candidate 2be3004: shared arc-loop-cli.sh was mid-transition to the identity-checking interface during this run's measurement (transient check exit 5 while release record lacked sourceSha256); wrapper then moved to shared run per arc-harness-high, final verification is recorded in the next run."
+    },
+    {
+      "id": "check-0002",
+      "outcome": "NOT_RUN",
+      "reason": "Superseded candidate 2be3004: shared arc-loop-cli.sh was mid-transition to the identity-checking interface during this run's measurement (transient check exit 5 while release record lacked sourceSha256); wrapper then moved to shared run per arc-harness-high, final verification is recorded in the next run."
+    },
+    {
+      "id": "check-0003",
+      "outcome": "NOT_RUN",
+      "reason": "Superseded candidate 2be3004: shared arc-loop-cli.sh was mid-transition to the identity-checking interface during this run's measurement (transient check exit 5 while release record lacked sourceSha256); wrapper then moved to shared run per arc-harness-high, final verification is recorded in the next run."
+    },
+    {
+      "id": "check-0004",
+      "outcome": "NOT_RUN",
+      "reason": "Superseded candidate 2be3004: shared arc-loop-cli.sh was mid-transition to the identity-checking interface during this run's measurement (transient check exit 5 while release record lacked sourceSha256); wrapper then moved to shared run per arc-harness-high, final verification is recorded in the next run."
+    }
+  ],
+  "loopId": "loop-000001",
+  "runId": "run-000002",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}
