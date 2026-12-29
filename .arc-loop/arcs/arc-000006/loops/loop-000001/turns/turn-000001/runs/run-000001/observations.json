@@ -1,0 +1,34 @@
+{
+  "arcId": "arc-000006",
+  "assignmentSha256": "eb13f43ad7207ea4fc780d068282d3640a2963e5cf3e6582adcd0b5fc7441ac6",
+  "checks": [
+    {
+      "evidence": "node scripts/arc-loop.mjs --version and shared arc-loop-cli.sh check /Users/vanya/Projects/pi-durable-audit (exit 0); shasum -a 256 local+canonical archives; releases/v0.41.1.json; git diff --name-only 409e559..c814873",
+      "id": "check-0001",
+      "observed": "pi-durable-audit local dev CLI reports 0.41.1 from .agent-tools/node_modules/.bin/arc-loop; shared tool check exits 0: current 0.41.1 == latest stable v0.41.1 (commit 946bac9f505ee7c0d9f06c649d82a656cc9e19dd). Verified packed archive sha256 97f7a30da82456d0ffe7d2abb05954ac3038c3bfc7c590eb15a0304727f164d7 matches canonical cache archive and release record v0.41.1.json (tag v0.41.1, tagCommit 946bac9f505ee7c0d9f06c649d82a656cc9e19dd, version 0.41.1); identical copy retained at .agent-tools/vendor/arc-loop-0.41.1.tgz and canonical cache. Project-local install only; package.json and package-lock unchanged in c814873 diff; no global install; offline runtime/tests unchanged.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "node scripts/arc-loop.mjs --version; node scripts/arc-loop.mjs --pinned --version; stale/absent/fail-closed probes in /tmp with ARC_LOOP_REMOTE override; git status before commit",
+      "id": "check-0002",
+      "observed": "New-work entry scripts/arc-loop.mjs runs shared check before CLI; on current 0.41.1 runs it (exit 0), with --pinned runs exact installed binary. Disposable stale probe (/tmp/arc-loop-probe-stale) with real preserved 0.32.0 node_modules: wrapper detected stale 0.32.0 vs latest stable v0.41.1, shared tool backed up old CLI to /Users/vanya/Projects/.arc-loop-cli/cli-backups/arc-loop-probe-stale-arc-loop-0.32.0-20261229210826.tar.gz with restore command and installed 0.41.1; probe before 0.32.0 after 0.41.1, wrapper printed 0.41.1 exit 0. Absent-CLI probe installed 0.41.1 exit 0. Unreachable remote probe failed closed exit 1 without running CLI. Prior .arc-loop arcs/assignments/observations unchanged; only new arc-000006 run files untracked; no history rewritten; old preserved CLI untouched in .arc-loop-cli/preserved/arc-loop-0.32.0.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "arc-loop tools list --json; arc-loop prepare --all-tools --json; arc-loop tools call <id> --payload <synthetic JSON> --json for experience-guide, harness-change-guide, repeated-work-guide, harness-repetition-sensor; arc-loop.tools.json",
+      "id": "check-0003",
+      "observed": "arc-loop.tools.json (written by native arc-loop tools add) connects exactly the 4 requested tools from verified packages: experience-guide @arc-loop/experience-guide 0.1.1 revision 363eabbad00a1e0d4699fcbf88fe0fb2526e13a76abd1d8b69db194843de63c4; harness-change-guide, repeated-work-guide, harness-repetition-sensor @arc-loop/harness-improvement 0.2.1 revision ad9d7c4720583ea07f941845040f026e44856bfbaa4aa57a6b433d01141bbec4; no third-party packages attached. The 5 pre-existing distribution default tools (isa-draft-guide/isa-draft-review 0.1.0, git-release-claim/git-release-observation/semver-change-guide 0.2.2) remain inherited unchanged from the core distribution (they were already available before arc-loop.tools.json existed). Each of the 4 requested tools was really invoked via arc-loop tools call --json on safe synthetic payload, exit 0: experience-guide scope candidate-lessons-not-transfer-decision total 0 matched 0 questions 3; harness-change-guide scope guide-questions-not-decision mechanisms absence consistent / late-delivery,unclear,false-warning contradicted; repeated-work-guide scope guide-questions-not-decision options use-ready consistent, create-local/change-local not-indicated, leave-alone consistent, productBoundary complete true; harness-repetition-sensor scope comparison-input-not-judgement compared suppliedPast 1 arcRuns null total 1 relation repeat_delivery. prepare --all-tools lists total 9 including all 4 requested tools.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "git log bcc2da6, c814873; git diff --name-only 409e559..c814873; npm test (105/105); git ls-remote origin refs/heads/main; package.json unchanged",
+      "id": "check-0004",
+      "observed": "Plan committed first as bcc2da6; candidate c8148734b83ef1ae2efbb7e9a32a55e06fef1db3 changes only AGENTS.md, arc-loop.tools.json, scripts/arc-loop.mjs (plus prior arc-000006 plan records in range 409e559..c814873); package.json/runtime files untouched; npm test 105 pass 0 fail 0 skipped; candidate pushed and read back via git ls-remote origin refs/heads/main == c8148734b83ef1ae2efbb7e9a32a55e06fef1db3; no Arc Loop runtime/offline dependency or network added to producer (Arc Loop remains dev tooling only; scripts/ not in package files).",
+      "outcome": "PASS"
+    }
+  ],
+  "loopId": "loop-000001",
+  "runId": "run-000001",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}

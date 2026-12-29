@@ -1,0 +1,45 @@
+{
+  "arcId": "arc-000006",
+  "decisionId": "decision-000001",
+  "evidence": [
+    {
+      "arcId": "arc-000006",
+      "checkId": "check-0001",
+      "criterionId": "ISC-1",
+      "loopId": "loop-000001",
+      "resultSha256": "11b3a9fb563157d15072c7af285795722a67e2e47bbbfbdacfa22ee52c4a466a",
+      "runId": "run-000001",
+      "turnId": "turn-000001"
+    },
+    {
+      "arcId": "arc-000006",
+      "checkId": "check-0002",
+      "criterionId": "ISC-2",
+      "loopId": "loop-000001",
+      "resultSha256": "11b3a9fb563157d15072c7af285795722a67e2e47bbbfbdacfa22ee52c4a466a",
+      "runId": "run-000001",
+      "turnId": "turn-000001"
+    },
+    {
+      "arcId": "arc-000006",
+      "checkId": "check-0003",
+      "criterionId": "ISC-3",
+      "loopId": "loop-000001",
+      "resultSha256": "11b3a9fb563157d15072c7af285795722a67e2e47bbbfbdacfa22ee52c4a466a",
+      "runId": "run-000001",
+      "turnId": "turn-000001"
+    },
+    {
+      "arcId": "arc-000006",
+      "checkId": "check-0004",
+      "criterionId": "ISC-4",
+      "loopId": "loop-000001",
+      "resultSha256": "11b3a9fb563157d15072c7af285795722a67e2e47bbbfbdacfa22ee52c4a466a",
+      "runId": "run-000001",
+      "turnId": "turn-000001"
+    }
+  ],
+  "schemaVersion": 3,
+  "summary": "pi-durable-audit dev environment installed verified latest stable Arc Loop v0.41.1 (tag commit 946bac9f505ee7c0d9f06c649d82a656cc9e19dd; packed archive sha256 97f7a30da82456d0ffe7d2abb05954ac3038c3bfc7c590eb15a0304727f164d7 canonical cache + local vendor copy) project-locally in .agent-tools with shared projects-home tool check/install; new-work entry scripts/arc-loop.mjs checks latest stable tag before CLI and auto-installs between works with old CLI backup/restore (stale 0.32.0 probe -> 0.41.1, absent probe, fail-closed unreachable remote, no history rewritten); arc-loop.tools.json connects the 4 requested verified tools (experience-guide 0.1.1; repeated-work-guide, harness-change-guide, harness-repetition-sensor 0.2.1), 5 pre-existing core defaults inherited unchanged, no third-party packages; all 4 really invoked on safe synthetic payloads with results; plan bcc2da6 before edits; candidate c814873 (AGENTS.md, arc-loop.tools.json, scripts/arc-loop.mjs only) pushed and read back; npm test 105/105; no package.json/runtime/offline dependency change. Process honesty: CLI bootstrap install and exploratory tool probes occurred before arc-000006 creation/assignment; official post-assignment measurements recorded at arc-000006/loop-000001/turn-000001/run-000001.",
+  "verdict": "reached"
+}

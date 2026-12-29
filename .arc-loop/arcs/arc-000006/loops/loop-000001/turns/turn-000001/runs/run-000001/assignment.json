@@ -1,0 +1,32 @@
+{
+  "arcId": "arc-000006",
+  "checks": [
+    {
+      "criterion": "pi-durable-audit local dev environment runs the latest verified stable Arc Loop tag v0.41.1 (commit 946bac9f505ee7c0d9f06c649d82a656cc9e19dd, package 0.41.1) installed from a packed archive whose tag/HEAD were verified and whose SHA-256 is recorded and retained for recovery under .agent-tools/vendor; no global install, no change to package.json/runtime deps, offline replay or sensors, existing WIP/settings preserved.",
+      "id": "check-0001"
+    },
+    {
+      "criterion": "Before new Arc Loop work the project checks the latest stable Git tag (non-prerelease vMAJOR.MINOR.PATCH) from the remote and compares it with the installed CLI; a stale CLI is not silently used, and between works a newly published stable tag is switched to before the next work while already-assigned runs keep the exact tool recorded in their assignment and history is not rewritten; verified with a positive check and a negative stale-CLI control.",
+      "id": "check-0002"
+    },
+    {
+      "criterion": "Project harness config arc-loop.tools.json connects exactly experience-guide, repeated-work-guide, harness-change-guide and harness-repetition-sensor from verified packages @arc-loop/experience-guide 0.1.1 and @arc-loop/harness-improvement 0.2.1 with no third-party or extra tools; each connected tool is actually invoked via arc-loop tools call on safe synthetic input with a real result recorded, and arc-loop prepare --all-tools lists them.",
+      "id": "check-0003"
+    },
+    {
+      "criterion": "Work is limited to pi-durable-audit dev configuration, docs/scripts and Arc Loop records; plan is committed before project edits, changes are committed with --only on main, pushed and read back from origin; npm test still passes and no Arc Loop runtime/offline dependency or network is added to the producer.",
+      "id": "check-0004"
+    }
+  ],
+  "instrument": {
+    "sourceSha256": "c5dfd3d301f9e716e4c7db33b4af8bc98da15eb39fa959930ac4913ffd5f68b3"
+  },
+  "loopId": "loop-000001",
+  "planSha256": "1f4dc5fefa92faa1ed5fa49f1b00681b114f014adf2d137aaa5d02e5d684c331",
+  "revision": "c8148734b83ef1ae2efbb7e9a32a55e06fef1db3",
+  "runId": "run-000001",
+  "sample": "latest-stable-and-tools-verification",
+  "schemaVersion": 2,
+  "target": "pi-durable-audit dev environment on latest stable Arc Loop + verified project harness tools",
+  "turnId": "turn-000001"
+}
