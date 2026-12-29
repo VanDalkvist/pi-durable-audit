@@ -514,28 +514,49 @@ test("real-like A/B replay: conversation main=false task from sibling/executor o
     authorOutcome: null,
     authorConversationId: conversationId,
   });
-  const makeThread = (id, taskStart, stopEnd, pairs) => {
+  const makeThread = (id, stopEnd, pairs) => {
     const entries = [
       authorInput("init", 0, conv("1", true)),
       assistant("init-stop", 10, 10),
       authorInput("task", 100, conv("27951", false)),
-      assistant("call", 110, 10, { stopReason: "toolUse", toolCalls: [{ id: "c1", name: "bash" }] }),
-      { id: "res", kind: "pi.tool-result", timestamp: 130, durationMs: 10, toolCallId: "c1", toolName: "bash", isError: false, nested: null },
-      // notification from subagent outcome during the task must stay inside, not split.
-      authorInput("report", 140, { authorKind: "subagent", authorOutcome: "answered", authorConversationId: "9001" }),
-      assistant("task-stop", stopEnd - 10, 10),
-      authorInput("follow", 1000, conv("27951", false)),
-      assistant("follow-stop", 1010, 10),
     ];
+    for (let index = 0; index < pairs; index += 1) {
+      const callId = `${id}-call-${index}`;
+      const base = 110 + index * 2;
+      entries.push(
+        assistant(`${id}-call-entry-${index}`, base, 1, {
+          stopReason: "toolUse",
+          toolCalls: [{ id: callId, name: "bash" }],
+        }),
+      );
+      entries.push({
+        id: `${id}-result-entry-${index}`,
+        kind: "pi.tool-result",
+        timestamp: base + 1,
+        durationMs: 0,
+        toolCallId: callId,
+        toolName: "bash",
+        isError: false,
+        nested: null,
+      });
+    }
+    entries.push(
+      // notification from subagent outcome during the task must stay inside, not split.
+      authorInput("report", stopEnd - 120, { authorKind: "subagent", authorOutcome: "answered", authorConversationId: "9001" }),
+      assistant("task-stop", stopEnd - 10, 10),
+      authorInput("follow", stopEnd + 1000, conv("27951", false)),
+      assistant("follow-stop", stopEnd + 1010, 10),
+    );
     return thread(id, entries, { role: "worker", parentId: null, ownerConversationId: "1" });
   };
   const result = computeMetrics(makeInput([
-    makeThread("A", 100, 606122, 85),
-    makeThread("B", 100, 264264, 46),
+    makeThread("A", 606122, 85),
+    makeThread("B", 264264, 46),
   ]));
   assert.equal(result.status, "ok");
   assert.deepEqual(result.issues, []);
-  for (const [idx, id, expected] of [[0, "A", 606022], [1, "B", 264164]]) {
+  const pairFacts = byId(result);
+  for (const [idx, id, expected, expectedPairs] of [[0, "A", 606022, 85], [1, "B", 264164, 46]]) {
     const phases = result.threads[idx].phases;
     assert.deepEqual(
       phases.map((phase) => [phase.inputEntryId, phase.endEntryId, phase.endStatus, phase.durationMs, phase.completeness]),
@@ -545,6 +566,9 @@ test("real-like A/B replay: conversation main=false task from sibling/executor o
         ["follow", "follow-stop", "final-stop", 20, "complete"],
       ],
     );
+    assert.equal(pairFacts.get(`phase:${id}:phase-2:toolPairs.matched`).value, expectedPairs);
+    assert.equal(pairFacts.get(`phase:${id}:phase-2:toolPairs.unmatchedCalls`).value, 0);
+    assert.equal(pairFacts.get(`phase:${id}:phase-2:toolPairs.orphanResults`).value, 0);
   }
   // A 44497-like long task with many conversation inputs before first stop collapses into one complete phase.
   const longEntries = [

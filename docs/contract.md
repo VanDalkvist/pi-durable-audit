@@ -1,6 +1,6 @@
 # Contract v1 — metadata-only ATIF v2.0 session audit
 
-Status: `pi-durable-audit` 0.3.2 pre-release. No old `arc-loop-audit.snapshot`/`projection` API is published as the new contract; no custom incompatible format is presented as ATIF.
+Status: `pi-durable-audit` 0.3.3 pre-release. No old `arc-loop-audit.snapshot`/`projection` API is published as the new contract; no custom incompatible format is presented as ATIF.
 
 ## 1. Public package interface
 
@@ -12,6 +12,7 @@ Package `pi-durable-audit` (ESM, Node >= 22.19.0, MIT):
 | `./atif.schema.json` | `modules/contract/atif-extension.schema.json` | Generated from the Effect Schema; same source as runtime decoding. |
 | `./durable` | `modules/extension/index.mjs` | Pi Durable extension + direct harness audit (optional Pi peers). |
 | `./reader` | `modules/reader/index.mjs` | Explicit frozen snapshot / public Harness reader (optional Pi peers); exports `readFrozenSnapshot`, `readHarnessSnapshot`, `PiDurableReaderError`, `mergePagedInputs`. |
+| `./compose` | `modules/compose/index.mjs` | Pure composition of an ordered decoded producer-paged chain for one logical thread; no fs/network/Pi peers; exports `composePagedAudit(pages)` and `MAX_PAGED_CHAIN` (64). |
 | CLI | `modules/cli/bin.mjs` (`pi-durable-audit`) | `audit` (incl. `--paged`, `--continuation`, `--range`), `validate`, `schema`. |
 
 The `./schema` module has **no filesystem, path or URL imports**: official ATIF schemas are embedded as ESM constants in `modules/contract/atif-schema-embedded.mjs` (verified equal to the vendored official files by tests), so it works in sandboxes without a readable package directory and never raises raw ENOENT path errors. `./schema` exports:
@@ -163,11 +164,17 @@ Hard caps are unchanged (16 threads, 500 entries/thread, 512 tasks/thread, 32 ph
 
 Reader errors are `PiDurableReaderError` with safe `code` and optional original `cause`: `INVALID_OPTIONS`, `INVALID_HARNESS`, `SNAPSHOT_PATH_INVALID`, `SERVER_STORE_REFUSED`, `SNAPSHOT_NOT_FOUND`, `SNAPSHOT_NOT_FILE`, `SNAPSHOT_UNREADABLE`, `INVALID_SNAPSHOT_FILE`, `SNAPSHOT_CORRUPT`, `THREAD_LIMIT_EXCEEDED`, `LIMIT_OUT_OF_RANGE`, `PI_DURABLE_UNAVAILABLE`, `INVALID_CONTINUATION`, `CONTINUATION_MISMATCH`, `READ_FAILED`. `mergePagedInputs` throws `PagingMergeError` (safe codes listed in §3). Messages never contain paths, values, SQL or SDK payloads. An incompatible store/table schema yields `status:"unsupported"` (not a thrown raw error); corrupt/not-a-database/truncated input throws a safe error preserving the provider failure as `cause`.
 
+### Composed paged chains (`pi-durable-audit/compose`)
+
+`composePagedAudit(pages)` is a pure ESM subpath export (no `node:fs`, network, Pi peer imports, second decoder or second metrics engine). `pages` is an ordered non-empty array of decoded paged audit objects (`decodeAtifAuditDocument(pageNdjson).document.audit`) for **one logical thread**, at most `MAX_PAGED_CHAIN = 64` pages. Every page must carry `paging` and exactly one thread; page thread identity/role/parent/ownerConversationId must agree across the chain. The function delegates chain validation to the same `mergePagedInputs`, strips page-local computed phase issues (`PHASES_TRUNCATED`, `INPUT_PHASES_TRUNCATED`, `PHASE_OPENING_UNKNOWN`) so phases/metrics are computed once across the merged timeline with `computeMetrics`, and returns `{ ok: true, audit }`. Errors throw `Error` with `name: "PagingMergeError"` and safe `.code` (no values/tokens): `INVALID_PAGED_INPUT`, `PAGE_CHAIN_MISMATCH`, `SOURCE_MISMATCH`, `DUPLICATE_ID`, `LEDGER_DUPLICATE`, `LEDGER_MISSING`, `PAGE_LIMIT_EXCEEDED`, `THREAD_MISMATCH`.
+
+The returned `audit` has the same public shape as a decoded audit: `formatVersion`, `status`, `issues: [{code}]`, `source`, `bounds`, `paging`, `metrics` (total scope), and `threads: [{ id, role, parentId, ownerConversationId?, present, completeness, truncation, window, phases, inputPhases?, metrics, entries, tasks, ledger }]`. `entries`/`tasks` are the full deterministic merged arrays and may exceed the ATIF extension caps (500/512) in memory; `composePagedAudit` never calls `encodeAuditAtif` and does not emit ATIF. The paged chain remains the ATIF transfer; consumers keep exact details/drill-down and must not blindly sum page metrics. Old 0.2.3/0.3.1/0.3.2 documents remain decode-compatible.
+
 ## 6. Installation and consumer
 
 ```sh
 npm pack --silent
-npm install --ignore-scripts ./pi-durable-audit-0.3.2.tgz
+npm install --ignore-scripts ./pi-durable-audit-0.3.3.tgz
 ```
 
 The tarball installs only `effect` and `ajv`; optional Pi peers are not installed and `import "pi-durable-audit/schema"` never imports `@earendil-works/*`. A consumer (for example Arc Loop Audit's report/adapter) depends on `pi-durable-audit` and calls `decodeAtifAuditDocument`; it defines no second field schema, no second metric engine and no ATIF reimplementation. Official ATIF v2.0 validation can additionally be run with the Python CLI `atif` 2.0.0.

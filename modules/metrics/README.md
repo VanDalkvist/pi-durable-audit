@@ -59,27 +59,29 @@ Phases use stored entry order and never parse text. Two rules coexist:
   keeps existing narrow/AB controls byte-identical.
 - **Metadata mode (`task-input-to-first-final-stop-v1`)**: when at least one
   `pi.harness.input` has a known `authorKind` (`person|agent|subagent|conversation|plugin`),
-  task-opening markers are `person`, `agent`, or `conversation` with
-  `authorMain === true` whose `authorConversationId` matches the thread's
-  `parentId` or `ownerConversationId` lineage. `subagent`, `plugin` and
-  `conversation` without `authorMain` are notifications and never open a phase
-  (they stay inside the current phase range). A missing/`unknown` author kind in
-  metadata mode, or a `conversation` main input without confirmed lineage, is
-  ambiguous: it yields an explicit unknown-boundary `PhaseFacts` (`endStatus:
-  "unknown"`, null end/timestamp/duration, `completeness:"unknown"`), issue
-  `PHASE_OPENING_UNKNOWN`, `status:"partial"`, and unknown/null phase metrics.
+  `subagent` run-outcome reports and `plugin` notifications never open phases.
+  `person`, `agent`, and `conversation` messages with a safe `authorConversationId`
+  are task-like; `authorMain` and thread lineage are not a gate, so a sibling
+  executor conversation with `main=false` (e.g. 27951 delegating to 30203/30217)
+  opens its real task. A missing/`unknown` author kind or a `conversation` without
+  a safe conversation token is ambiguous: at idle it yields an explicit
+  unknown-boundary `PhaseFacts` (`endStatus:"unknown"`, null end/timestamp/duration,
+  `completeness:"unknown"`), `PHASE_OPENING_UNKNOWN`, `status:"partial"` and
+  unknown/null phase metrics; inside an open phase it marks that phase
+  `partial`/unknown (never false complete).
 
-Each marker starts `phase-N`; its range ends before the next marker or at the
-thread end. The first `pi.assistant` with `stopReason: "stop"` in that range
-closes a task phase (`endStatus: "final-stop"`, `endTimestamp = timestamp +
-durationMs` only when both are finite, `durationMs = end - start` only when
-ordered and both known). Otherwise `endEntryId` is null and `endStatus` is
-`no-final-stop-before-next-input` (another marker follows) or `unterminated`.
-Missing timestamps/duration, out-of-order timestamps, negative spans or
-non-complete entries coverage mark the boundary `partial`/`unknown` with null
-values instead of invented times. At most 32 phases per thread are emitted;
-extra task markers add `PHASES_TRUNCATED` and `status:"partial"`. Notifications
-do not consume the cap.
+A metadata-mode phase opens only from idle (no phase currently open). The first
+`pi.assistant` with `stopReason: "stop"` after the opener closes a task phase
+(`endStatus:"final-stop"`, `endTimestamp = timestamp + durationMs` only when both
+finite, `durationMs = end - start` only when ordered and both known). Task-like or
+notification inputs that arrive while a phase is open stay inside its range and
+never split it into null-length phases; a task input after a final stop opens a
+follow-up phase. A phase never closed by a stop ends `unterminated` with
+partial/unknown coverage. Missing timestamps/duration, out-of-order timestamps,
+negative spans or non-complete entries coverage mark the boundary
+`partial`/`unknown` with null values instead of invented times. At most 32 phases
+per thread are emitted; extra task phases add `PHASES_TRUNCATED` and
+`status:"partial"`. Notifications do not consume the cap.
 
 Threads also carry additive `inputPhases`: the legacy all-input-marker boundary
 view (`input-to-first-final-stop-v1`, cap 32) computed beside metadata-aware

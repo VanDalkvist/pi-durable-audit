@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.3 (unreleased pre-release candidate; tags v0.3.0/v0.3.1/v0.3.2 stay immutable)
+
+- **Native paged-chain composition API for consumer report (issue 2):** new pure subpath export `pi-durable-audit/compose` (`modules/compose/index.mjs`) exporting `composePagedAudit(pages)` and `MAX_PAGED_CHAIN = 64`. Accepts ordered decoded producer-paged audit objects for one logical thread, validates page shape/single thread/identity-role-parent-owner consistency, chain/source/continuation/duplicates/ledger-once via existing `mergePagedInputs`, strips page-local computed phase issues, computes metrics/phases once on the merged timeline via `computeMetrics`, and returns `{ ok: true, audit }` with decoded-audit fields (`formatVersion/status/issues/source/bounds/paging/metrics/threads` incl. `window`, `truncation`, `phases`, `inputPhases`, thread/phase metrics, full merged `entries`/`tasks`, `ledger`). Safe `PagingMergeError` codes: `INVALID_PAGED_INPUT`, `PAGE_CHAIN_MISMATCH`, `SOURCE_MISMATCH`, `DUPLICATE_ID`, `LEDGER_DUPLICATE`, `LEDGER_MISSING`, `PAGE_LIMIT_EXCEEDED`, `THREAD_MISMATCH`. No fs/network/Pi peer imports, no second decoder/metrics engine, no blind page sums, no ATIF re-encode; merged entries/tasks may exceed 500/512 in memory only; 0.2.3/0.3.1/0.3.2 documents remain decode-compatible.
+- **Review minors D2/D3:** `modules/metrics/README.md` phase rule synchronized with metadata-mode idle/open/ambiguity semantics; real-like A/B synthetic control now builds and asserts 85/46 matched tool pairs in the 606022/264164 ms windows.
+- Each chain composes into one logical thread/column (`pageCount = pages.length` on consumer side); no raw/privacy fields or cap removal. Version 0.3.3; real-archive replay and independent review required before reached.
+
 ## 0.3.2 (unreleased pre-release candidate; tags v0.3.0/v0.3.1 stay at cc55a6d/922557a)
 
 Real-archive replay follow-up for arc-000004 (main frozen-base verification FAIL saved as separate negative fact on 922557a):

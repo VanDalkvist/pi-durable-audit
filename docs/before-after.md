@@ -4,7 +4,7 @@ Owner instruction: standalone public `pi-durable-audit` owns all Pi/Pi Durable r
 
 ## What disappeared / was not ported
 
-| Before (`arc-loop-audit` @ `ab5b2af`) | After (`pi-durable-audit` 0.3.2) | Improvement / loss |
+| Before (`arc-loop-audit` @ `ab5b2af`) | After (`pi-durable-audit` 0.3.3) | Improvement / loss |
 |---|---|---|
 | `modules/pi-reader/src/sqlite-gate.mjs` — hand-written SQL gate querying `sqlite_master`, `chord_store_schema`, `chord_tables`, table columns, `$v`/`record$v`, `PRAGMA quick_check` | **Deleted, not ported.** Compatibility is classified only from public Pi Durable 1.12.0 open/read errors: `openStore`/`StoreStorage.open` read-only schema/table-version failures (SQLite `ERR_SQLITE_ERROR` errcode 8 `SQLITE_READONLY`, or table-version newer error) → explicit `status: "unsupported"` with safe issue code; corrupt/not-a-database (errcode 11/26) → safe `PiDurableReaderError` with original `cause`. | No SQL/schema introspection. **Loss:** public 1.12.0 read path ignores per-row `$v`/`record$v` (and `staging` table state); those mismatches are now read instead of rejected. `PRAGMA quick_check` is not run. `storeSchemaVersion` cannot be known publicly → always `"unknown"`, not guessed `4`. |
 | `modules/pi-reader/src/read-metadata-sql.mjs` — hand-written SQL reader + Chord revision replay fallback | **Deleted, not ported.** Single read path through public Durable/Chord APIs; no `mode` option (`auto`/`metadata-sql`/`durable-readonly`) and no fallback. | Removes the second reader/SQL fallback and its version gate; only the public read-only composition remains. |

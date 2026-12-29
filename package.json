@@ -1,6 +1,6 @@
 {
   "name": "pi-durable-audit",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Standalone Pi Durable session-audit plugin producing metadata-only ATIF v2.0 trajectories with deterministic metrics, provenance, coverage and phase boundaries.",
   "license": "MIT",
   "type": "module",
@@ -11,13 +11,14 @@
     "./schema": "./modules/contract/index.mjs",
     "./reader": "./modules/reader/index.mjs",
     "./durable": "./modules/extension/index.mjs",
-    "./atif.schema.json": "./modules/contract/atif-extension.schema.json"
+    "./atif.schema.json": "./modules/contract/atif-extension.schema.json",
+    "./compose": "./modules/compose/index.mjs"
   },
   "bin": {
     "pi-durable-audit": "./modules/cli/bin.mjs"
   },
   "scripts": {
-    "test": "node --test modules/reader/test/*.test.mjs modules/metrics/test/*.test.mjs modules/contract/*.test.mjs modules/extension/*.test.mjs modules/cli/*.test.mjs modules/integration/*.test.mjs"
+    "test": "node --test modules/reader/test/*.test.mjs modules/metrics/test/*.test.mjs modules/compose/*.test.mjs modules/contract/*.test.mjs modules/extension/*.test.mjs modules/cli/*.test.mjs modules/integration/*.test.mjs"
   },
   "dependencies": {
     "ajv": "8.*",
@@ -50,6 +51,7 @@
     "@earendil-works/pi-schema": "1.*"
   },
   "files": [
+    "modules/compose/index.mjs",
     "modules/contract/index.mjs",
     "modules/contract/encode.mjs",
     "modules/contract/extension-schema.mjs",
