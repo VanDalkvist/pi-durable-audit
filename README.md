@@ -2,7 +2,7 @@
 
 Standalone public **Pi Durable** session-audit plugin and explicit offline edge. It reads explicitly selected frozen sessions or an already-open public Pi Durable 1.12.0 `Harness` without Pi Roam or Arc Loop at runtime, and produces a deterministic **metadata-only ATIF v2.0 `trajectories` NDJSON** document with ready metrics, provenance, coverage and intra-thread phase boundaries (task vs follow-up).
 
-Status: **0.3.3 pre-release**, not published to npm (0.2.0/0.2.1 were pre-acceptance candidates; 0.2.2 made the schema decoder filesystem-free and added chronology validation; 0.2.3 replaced section keys with safe section counts; 0.3.0 added bounded paging/windows, nested-call coverage with absence≠zero, and metadata-native author/phase lineage; 0.3.1 was the independent-review follow-up candidate with complete packaged metrics modules, per-thread/domain paging merge fixes, merge validation and multi-thread paging coverage; 0.3.2 fixes the real-archive phase regression found by main replay (conversation main=false delegation, mid-task inputs splitting phases into null phases, ambiguous metadata). Tags v0.3.0 and v0.3.1 stay immutable at earlier candidates; 0.3.3 adds pure `./compose` paged-chain composition for consumer report and syncs phase docs/A-B pair control). Only synthetic inputs and public sources live in Git, tests and the package. No live-store discovery, network, LLM, telemetry or database access from project tools. Real session databases must never be opened or published by this project.
+Status: **0.3.3 pre-release**, not published to npm (0.2.0/0.2.1 were pre-acceptance candidates; 0.2.2 made the schema decoder filesystem-free and added chronology validation; 0.2.3 replaced section keys with safe section counts; 0.3.0 added bounded paging/windows, nested-call coverage with absence≠zero, and metadata-native author/phase lineage; 0.3.1 was the independent-review follow-up candidate with complete packaged metrics modules, per-thread/domain paging merge fixes, merge validation and multi-thread paging coverage; 0.3.2 fixes the real-archive phase regression found by main replay (conversation main=false delegation, mid-task inputs splitting phases into null phases, ambiguous metadata). Tags v0.3.0 and v0.3.1 stay immutable at earlier candidates; 0.3.3 adds pure `./compose` paged-chain composition for consumer report and syncs phase docs/A-B pair control). Only synthetic inputs and public sources live in Git, tests and the package. No live-store discovery, network, LLM or telemetry. The explicit local offline reader opens a private copy of an owner-authorized frozen snapshot; never put real session databases or raw session content in Git, tests, packages or public artifacts. The metadata-only ATIF export is a portable evidence surface, not a restriction on an authorized local source reader.
 
 ## Public surface
 
@@ -118,13 +118,21 @@ CLI:
 ```sh
 pi-durable-audit audit --snapshot frozen.sqlite --thread 1 --role 1=main \
   --max-threads 4 --max-entries-per-thread 100 --max-tasks-per-thread 256 > audit.atif.jsonl
-pi-durable-audit audit --paged --snapshot frozen.sqlite --thread 1 --role 1=main > page1.atif.jsonl
-pi-durable-audit audit --continuation "$TOKEN" --snapshot frozen.sqlite --thread 1 --role 1=main > page2.atif.jsonl
+pi-durable-audit audit --paged --snapshot frozen.sqlite --thread 1 --role 1=main \
+  --max-threads 1 --max-entries-per-thread 500 --max-tasks-per-thread 512 > page1.atif.jsonl
+# TOKEN is decodeAtifAuditDocument(page1Text).document.audit.paging.continuation.
+# Resume only when TOKEN is non-null, and repeat the same explicit bounds.
+pi-durable-audit audit --continuation "$TOKEN" --snapshot frozen.sqlite --thread 1 --role 1=main \
+  --max-threads 1 --max-entries-per-thread 500 --max-tasks-per-thread 512 > page2.atif.jsonl
 pi-durable-audit validate audit.atif.jsonl
 pi-durable-audit schema
 ```
 
 `audit` prints ATIF v2.0 NDJSON on stdout (exit 0 when a document is produced; `status ok|partial|unsupported` is inside the document). Errors print a safe JSON code on stderr (exit 1 failure, exit 2 usage) without echoing paths/values.
+
+### Authorized local primary source reading
+
+For the meaning of a specific result, use the existing public Pi Durable SDK locally on an authorized frozen copy or an already-open read-only Harness: `harness.conversation(conversationId, context)` and `conversation.entries({ minEntryId: id, maxEntryId: id, order: "ascending" }, 1, undefined, context)`. Check both the returned conversation and entry identity; for a tool pair also match the call ID against the result's tool-call ID. This is a separate local evidence read, not another audit export or a new collector. The SDK returns retained original content rather than sanitized metadata. Keep it in the authorized local environment and publish only reviewed safe evidence; an omitted or truncated source remains unknown. This does not change `session_audit` or the metadata-only ATIF contract.
 
 ## Known losses and limits
 

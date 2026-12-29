@@ -218,6 +218,21 @@ test("system section keys are represented only as sectionCount, never as strings
     }
     assertAtifValid(positive);
 
+    // Only the count is projected: discarded key spellings cannot make a precise count partial.
+    const discardedKeys = ["", "bad\u0000key", "bad\uD800key", "x".repeat(129)];
+    mutateEntryRecord(fixture.dbPath, Number(fixture.entryIds.system), (record) => {
+      record.model[0].sections = Object.fromEntries(discardedKeys.map((key) => [key, "hidden value"]));
+    });
+    const discarded = await readFixture(fixture);
+    assert.equal(discarded.status, "ok");
+    assert.deepEqual(discarded.issues, []);
+    assert.equal(discarded.threads[0].truncation.entriesFields, false);
+    assert.equal(discarded.threads[0].entries.find((entry) => entry.id === fixture.entryIds.system).sectionCount, 4);
+    const { ndjson: discardedAtif } = assertAtifValid(discarded);
+    for (const forbidden of ["bad\\u0000key", "bad\\ud800key", "x".repeat(129), "hidden value"]) {
+      assert.equal(discardedAtif.includes(forbidden), false);
+    }
+
     // More than 64 keys: capped count + truncated, still not a single key string.
     const many = Object.fromEntries(
       Array.from({ length: 70 }, (_, index) => [`section-key-${index}/path`, `value-${index}`]),

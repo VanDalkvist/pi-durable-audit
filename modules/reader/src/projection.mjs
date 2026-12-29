@@ -582,11 +582,7 @@ function projectSystemFields(entry, first) {
     if (!isPlainObject(rawSections)) {
       truncated = true;
     } else {
-      const rawKeys = Object.keys(rawSections);
-      rawKeyCount = rawKeys.length;
-      for (const key of rawKeys) {
-        if (optionalString(key, OPTIONAL_STRING_MAX).value === null) truncated = true;
-      }
+      rawKeyCount = Object.keys(rawSections).length;
       if (rawKeyCount > SYSTEM_ARRAY_MAX) truncated = true;
     }
   }

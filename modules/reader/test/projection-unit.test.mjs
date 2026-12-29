@@ -66,7 +66,7 @@ test("projection enforces field caps and flags truncation without copying conten
     model: [{ role: "system", sections: { "": "v", ok: null }, timestamp: 1 }],
   });
   assert.equal(invalidKey.entry.sectionCount, 2);
-  assert.equal(invalidKey.truncated, true);
+  assert.equal(invalidKey.truncated, false);
   assert.equal(JSON.stringify(invalidKey).includes("ok"), false);
 
   const nonPlainSections = projectEntry({
