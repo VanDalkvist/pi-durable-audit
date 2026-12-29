@@ -20,18 +20,6 @@ const finite = (v) => typeof v === "number" && Number.isFinite(v);
 const MAX_RFC3339_MS = 253402300799999;
 const iso = (ms) => (finite(ms) && ms >= 0 && ms <= MAX_RFC3339_MS ? new Date(ms).toISOString() : undefined);
 
-function sortKeysDeep(value) {
-  if (Array.isArray(value)) return value.map(sortKeysDeep);
-  if (value !== null && typeof value === "object") {
-    const out = {};
-    for (const key of Object.keys(value).sort()) {
-      if (value[key] !== undefined) out[key] = sortKeysDeep(value[key]);
-    }
-    return out;
-  }
-  return value;
-}
-
 function usageClass(entry) {
   if (entry.kind !== "pi.assistant") return null;
   const u = entry.usage;
@@ -201,7 +189,7 @@ export function encodeAuditAtif(input, facts) {
   const factsByThread = new Map(facts.threads.map((t) => [t.id, t]));
   const metrics = Array.isArray(facts.metrics) ? facts.metrics : [];
   const totalMetrics = metrics.filter((cell) => cell.scope?.type === "total");
-  const documentExtension = sortKeysDeep({
+  const documentExtension = {
     formatVersion: 1,
     status: facts.status,
     issues: facts.issues,
@@ -209,7 +197,7 @@ export function encodeAuditAtif(input, facts) {
     bounds: facts.bounds,
     metrics: totalMetrics,
     ...(input.paging === undefined ? {} : { paging: input.paging }),
-  });
+  };
   const records = [{
     type: "meta",
     meta: {
@@ -306,7 +294,7 @@ export function encodeAuditAtif(input, facts) {
       step_count: steps.length,
       agent: { name: "unknown" },
       extensions: {
-        [ATIF_AUDIT_EXTENSION_NAMESPACE]: sortKeysDeep({
+        [ATIF_AUDIT_EXTENSION_NAMESPACE]: {
           thread: {
             id: thread.id,
             role: thread.role,
@@ -325,7 +313,7 @@ export function encodeAuditAtif(input, facts) {
           entries: thread.entries,
           tasks: thread.tasks,
           ledger: thread.ledger,
-        }),
+        },
       },
     };
     if (steps.length > 0) trajectory.first_step_id = 1;
@@ -337,14 +325,14 @@ export function encodeAuditAtif(input, facts) {
     }
     const finalMetrics = computeAtifFinalMetrics(steps, startMs, endMs);
     if (finalMetrics !== undefined) trajectory.final_metrics = finalMetrics;
-    const trajectoryRecord = sortKeysDeep({
+    const trajectoryRecord = {
       type: "trajectory",
       trajectory_id: thread.id,
       trajectory,
-    });
+    };
     records.push(trajectoryRecord);
     for (const step of steps) {
-      records.push(sortKeysDeep({ type: "step", trajectory_id: thread.id, step }));
+      records.push({ type: "step", trajectory_id: thread.id, step });
     }
   }
   return records.map((record) => canonicalJson(record)).join("\n") + "\n";

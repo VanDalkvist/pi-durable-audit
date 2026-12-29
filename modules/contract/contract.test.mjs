@@ -84,7 +84,7 @@ test("negative fixture is rejected with safe findings and no canary echo", () =>
     { code: "non-contiguous-step-id", line: 6 },
   ]);
   const decoded = decodeAtifAuditDocument(NEGATIVE);
-  assert.equal(decoded.ok, false);
+  assert.deepEqual(decoded, validated);
   assert.equal(JSON.stringify(decoded).includes("CANARY"), false);
 });
 
@@ -111,6 +111,10 @@ test("malformed input returns safe findings, canonicalJson is key-order independ
   assert.deepEqual(validateAtifAuditDocument("{not json").findings, [{ code: "invalid-json", line: 1 }]);
   assert.deepEqual(validateAtifAuditDocument("").findings, [{ code: "invalid-document-framing", line: 1 }]);
   assert.deepEqual(decodeAtifAuditDocument(42), { ok: false, findings: [{ code: "invalid-json" }] });
+  // Decode performs exactly the same validation, including malformed framing and chronology.
+  for (const invalid of [42, "{not json", "", NEGATIVE, read("narrow-chronology-negative.atif.jsonl")]) {
+    assert.deepEqual(decodeAtifAuditDocument(invalid), validateAtifAuditDocument(invalid));
+  }
   assert.equal(canonicalJson({ b: 1, a: [{ d: 2, c: 3 }] }), canonicalJson({ a: [{ c: 3, d: 2 }], b: 1 }));
   assert.throws(() => canonicalJson({ a: Number.NaN }), /non-finite/);
   assert.throws(() => canonicalJson({ a: "\ud800" }), /lone surrogate/);

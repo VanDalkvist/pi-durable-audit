@@ -3,7 +3,7 @@ import { defineExtension, defineTool } from "@earendil-works/pi-durable";
 import { readHarnessSnapshot } from "../reader/index.mjs";
 import { computeMetrics } from "../metrics/index.mjs";
 import { encodeAuditAtif } from "../contract/encode.mjs";
-import { validateAtifAuditDocument, decodeAtifAuditDocument } from "../contract/index.mjs";
+import { decodeAtifAuditDocument } from "../contract/index.mjs";
 
 export const AUDIT_EXTENSION_NAME = "pi-durable-audit";
 export const AUDIT_TOOL_NAME = "session_audit";
@@ -35,17 +35,11 @@ export async function auditDurableConversation(harness, options) {
   const input = await readHarnessSnapshot(harness, options);
   const facts = computeMetrics(input);
   const ndjson = encodeAuditAtif(input, facts);
-  const check = validateAtifAuditDocument(ndjson);
-  if (!check.ok) {
-    const error = new Error("Generated ATIF document failed self-validation");
-    error.code = "ATIF_SELF_VALIDATION_FAILED";
-    error.findings = check.findings;
-    throw error;
-  }
   const decoded = decodeAtifAuditDocument(ndjson);
   if (!decoded.ok) {
-    const error = new Error("Generated ATIF document could not be decoded");
-    error.code = "ATIF_SELF_DECODE_FAILED";
+    const error = new Error("Generated ATIF document failed self-validation");
+    error.code = "ATIF_SELF_VALIDATION_FAILED";
+    error.findings = decoded.findings;
     throw error;
   }
   return {
