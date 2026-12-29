@@ -1,0 +1,34 @@
+{
+  "arcId": "arc-000004",
+  "assignmentSha256": "e7f4adcd0d21e0e03f9d15edcb76afd09a2e3f8fa5aa59757837cc60cdcff735",
+  "checks": [
+    {
+      "evidence": "main real-archive frozen-base verification message on 922557a / tar b0d2652b...; VanDalkvist/arc-loop@8f1e645 docs/research/2026-12-29/plugin-audit-replay/{issues.md,toolchain-retest.md,producer-page-check.json}",
+      "id": "check-0001",
+      "observed": "Main independent frozen-base replay on exact tar b0d2652b7a57925256ef2bf294c26f741b4dcd0bd958c9d808016811b45b74a9 confirms author lineage facts exist in reader output (author kind/main/outcome/conversation and thread ownerConversationId) on real archive 29 threads; no raw authored names/text.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "main frozen-base verification message on 922557a; VanDalkvist/arc-loop@8f1e645 docs/research/2026-12-29/plugin-audit-replay/issues.md item 1; toolchain-retest.md; producer-page-check.json legacyAB inputAuthors; session-audit-independent-validity.md phase section",
+      "id": "check-0002",
+      "observed": "Main real replay found main phases for threads 30203/30217 are only 1438/1559 ms (initial phase) while inputPhases[1] gives required A/B task windows 606022/264164 ms (30394→30845 and 30397→30714, 85/46 pairs). Real task input from conversation 27951 with author.kind=conversation, main=false was skipped/classified notification by v0.3.1 phase rule. Thread 44497 has first three main phases duration null. Rule incorrectly excludes main=false conversation tasks and produces null-spaced phases.",
+      "outcome": "FAIL"
+    },
+    {
+      "evidence": "main frozen-base verification on 922557a; producer-results.json thread 44497 phases; issues.md item 1; sessions 30203/30217/44497 real replay",
+      "id": "check-0003",
+      "observed": "Real 513-entry/64-input thread 44497 does not yield the synthetic-expected 2 complete final-stop task phases; primary phases start with three null-duration phases (first starts 44504/44791/45288) because conversation inputs while a phase is open are incorrectly split into new phases, and conversation main=false tasks (e.g. 27951→30203/30217) are missed. Synthetic 513 control encoded conversation non-main as notifications and therefore missed the real regression; phase boundaries/cross-window control must be corrected and replayed.",
+      "outcome": "FAIL"
+    },
+    {
+      "evidence": "main message on 922557a; review/recheck/consumer facts retained separately; this FAIL fact recorded separately as negative history",
+      "id": "check-0004",
+      "observed": "Overall check4 cannot be PASS: main frozen-base verification found real regression on 922557a; independent review/consumer checks pass producer-side only and did not cover real phase behavior. No reached assessment until corrected rule is independently rechecked and main replays real archive.",
+      "outcome": "FAIL"
+    }
+  ],
+  "loopId": "loop-000001",
+  "runId": "run-000006",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}
