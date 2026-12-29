@@ -1,0 +1,7 @@
+{
+  "arcId": "arc-000006",
+  "arcSha256": "815913c873174577b9e2d26efd93cb2ee371fad5747ef4c60330295015f6add7",
+  "loopId": "loop-000001",
+  "question": "Can pi-durable-audit start new Arc Loop work on the latest verified stable tag, keep prior state recoverable and assigned runs intact, and activate + prove the four verified project harness tools without touching producer runtime?",
+  "schemaVersion": 2
+}
