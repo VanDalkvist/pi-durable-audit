@@ -1,0 +1,36 @@
+{
+  "arcId": "arc-000008",
+  "decisionId": "decision-000001",
+  "evidence": [
+    {
+      "arcId": "arc-000008",
+      "checkId": "check-0001",
+      "criterionId": "ISC-1",
+      "loopId": "loop-000001",
+      "resultSha256": "ccc80f4e60a3ab6e32ed62d69e1d43c18b8b68f35f24934e828a36163e19d4b9",
+      "runId": "run-000002",
+      "turnId": "turn-000001"
+    },
+    {
+      "arcId": "arc-000008",
+      "checkId": "check-0002",
+      "criterionId": "ISC-2",
+      "loopId": "loop-000001",
+      "resultSha256": "ccc80f4e60a3ab6e32ed62d69e1d43c18b8b68f35f24934e828a36163e19d4b9",
+      "runId": "run-000002",
+      "turnId": "turn-000001"
+    },
+    {
+      "arcId": "arc-000008",
+      "checkId": "check-0003",
+      "criterionId": "ISC-3",
+      "loopId": "loop-000001",
+      "resultSha256": "ccc80f4e60a3ab6e32ed62d69e1d43c18b8b68f35f24934e828a36163e19d4b9",
+      "runId": "run-000002",
+      "turnId": "turn-000001"
+    }
+  ],
+  "schemaVersion": 3,
+  "summary": "Reached: the unchanged 0.4.0 public path read the authorized real frozen SQLite+WAL snapshots (28.12 seven Arc48 threads; 29.12 Arc51/54 audit-scope windows with continuation/compose and full thread 72287; newest worker snapshot for 8 Arc19/20-related threads; 9 pointwise Arc48 events in thread 1), counts matched threads.csv/audit-scope.csv, decoder/self-validation passed and originals stayed unchanged. Active path was cleaned to 0.5.0: AGENTS/README/contract/CHANGELOG updated, 28 synthetic test/fixture files removed (Git history only), npm test is now scripts/verify-real.mjs with real authorized snapshot replay (7/7 cases) and fails closed without a spec. No WAL/data reading defect was found. Independent trust-review returned PASS on pi-durable-audit@4262133 (real gate 7/7, 9/9 thread1 pointwise, SHA/counts, cleanup, consumer compatibility). Run-000001 remains an immutable earlier receipt (2 PASS + 1 INCONCLUSIVE pending review); final all-PASS facts are in run-000002.",
+  "verdict": "reached"
+}
