@@ -1,0 +1,28 @@
+{
+  "arcId": "arc-000008",
+  "assignmentSha256": "95f5229443f9a30064dd64ff4a9ae397f3311f167c019aeb5429887e0cd0ec85",
+  "checks": [
+    {
+      "evidence": "commit 48365e982bb2bebc1f0efe9703a7d2a65d9201e4; docs/research/2026-12-30/real-arc-audit/producer-replay.md; PI_AUDIT_REAL_SPEC=/tmp/pda-arc8/spec.json npm test -> ok 7/7 real cases; archive SHA256 08ac75d3.../e85a644d...; private read-only copies; no synthetic tests run.",
+      "id": "check-0001",
+      "observed": "Real 0.4.0 path read authorized 28.12 archive (7 Arc48 threads), 29.12 archive (Arc51/54 audit-scope windows plus continuation/compose; full thread 72287 491 entries/754 tasks/4 complete phases) and newest worker snapshot (8 new Arc19/20-related threads; 3 in-flight unmatched calls preserved as gaps) plus 9 pointwise Arc48 thread-1 events. Counts match threads.csv/audit-scope.csv; decoder/self-validation ok; originals and sources unchanged; temp cleanup ok; no WAL/data reader defect observed.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "commit 48365e982bb2bebc1f0efe9703a7d2a65d9201e4; 46 changed paths (28 deleted synthetic test/fixture files); package.json and scripts/verify-real.mjs; PI_AUDIT_REAL_SPEC=... npm test exit 0; without spec exit 1 REAL_SNAPSHOT_REQUIRED; synthetic suite not run.",
+      "id": "check-0002",
+      "observed": "Active AGENTS/README/contract/before-after no longer require synthetic-only inputs; synthetic tests/fixtures removed from active tree (Git history only); npm test is scripts/verify-real.mjs (static invariants plus real snapshot replay via local spec; fails closed REAL_SNAPSHOT_REQUIRED without spec); docs and CHANGELOG updated; 0.5.0; static checks retained; old .arc-loop records untouched.",
+      "outcome": "PASS"
+    },
+    {
+      "evidence": "commit 48365e982bb2bebc1f0efe9703a7d2a65d9201e4 pushed to origin main; arc-loop-audit package.json peer 0.*; independent review not yet performed.",
+      "id": "check-0003",
+      "observed": "SemVer/CHANGELOG/README/contract updated to 0.5.0; no WAL/data reader defect found so no reader code change; active consumer arc-loop-audit declares peer pi-durable-audit 0.* (accepts 0.5.0) and needs no code change; old assignments not rewritten. Independent reviewer confirmation of real pass and boundaries is pending.",
+      "outcome": "INCONCLUSIVE"
+    }
+  ],
+  "loopId": "loop-000001",
+  "runId": "run-000001",
+  "schemaVersion": 2,
+  "turnId": "turn-000001"
+}
