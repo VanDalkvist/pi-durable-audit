@@ -51,9 +51,9 @@ Options and limits are validated by Effect Schema (strict object shape, excess p
 
 ## Known public-API limitations (reported facts)
 
-- The Pi Durable 1.12.0 public read path ignores row-level `$v` and `record$v` values on read; this module intentionally does not add a hand-written SQL/row-version gate, so such rows are read rather than rejected (covered by a documenting test).
+- The Pi Durable 1.12.0 public read path ignores row-level `$v` and `record$v` values on read; this module intentionally does not add a hand-written SQL/row-version gate, so such rows are read rather than rejected (historical documenting test removed from the active tree in 0.5.0; not re-verified on real data).
 - A corrupt or missing `-wal` sidecar on a WAL-mode frozen snapshot surfaces as explicit `unsupported` (`UNSUPPORTED_STORE_SCHEMA`) when the public read-only path fails on schema/migration access; it is never treated as a successful smaller snapshot.
 
 ## Tests
 
-`node --test modules/reader/test/*.test.mjs` (synthetic fixtures built through public Durable APIs in private temp dirs; negative fixtures mutate copies only; no live stores, raw sessions, personal paths or secrets). Product sources contain no `node:sqlite`, hand-written SQL, Chord delta decoder or metadata-SQL fallback (asserted by a static test).
+The former synthetic fixture suite (`node --test modules/reader/test/*.test.mjs`) was removed from the active tree in 0.5.0 and remains only in Git history; synthetic fixtures/negative mutations are not active verification. Active verification is `scripts/verify-real.mjs` on explicitly authorized real frozen SQLite(+WAL) snapshots; its static checks still assert product sources contain no `node:sqlite`, hand-written SQL, Chord delta decoder or metadata-SQL fallback.

@@ -56,7 +56,8 @@ Phases use stored entry order and never parse text. Two rules coexist:
 - **Legacy fallback (`input-to-first-final-stop-v1`)**: when a thread has no
   `pi.harness.input` entry with a known native `authorKind`, markers are all
   `pi.harness.input` entries when present, otherwise all `pi.user` entries. This
-  keeps existing narrow/AB controls byte-identical.
+  keeps legacy records decode-compatible; historical narrow/AB synthetic
+  controls remain in Git history only and are not active verification since 0.5.0.
 - **Metadata mode (`task-input-to-first-final-stop-v1`)**: when at least one
   `pi.harness.input` has a known `authorKind` (`person|agent|subagent|conversation|plugin`),
   `subagent` run-outcome reports and `plugin` notifications never open phases.

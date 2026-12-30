@@ -27,12 +27,13 @@ Owner instruction: standalone public `pi-durable-audit` owns all Pi/Pi Durable r
 2. **`Trajectory.agent.name` is required** by ATIF but the metadata-only allowlist has no agent/model identity → factual placeholder `"unknown"`; no identity is invented.
 3. **ATIF inclusive token accounting vs Pi disjoint usage** → normalized formula (`input + cacheRead + cacheWrite`, output includes reasoning); if components are unknown, ATIF token fields are omitted instead of guessed; raw Pi usage numbers and `totalFromProvider` remain in extension entries; `cacheWrite1h` is not represented in ATIF metrics.
 4. **ATIF `FinalMetrics.total_cost_usd` is all-or-nothing** → omitted when any counted LLM-calling step lacks cost (e.g. error placeholder); detailed partial cost/provenance remains in extension metric facts; payment is always `unknown`.
-5. **No official Node ATIF validator/SDK**; official schemas are record-level only → Ajv2020 + explicit document rules + Effect decoder; verified against official Python `atif` 2.0.0 CLI strict on positive/negative/unsupported synthetic fixtures.
-6. **Metadata-only is not schema-enforced by ATIF** (ATIF permits content/arguments/output) → producer allowlist + canary tests; omitted fields are `modified_fields` redactions; no raw content enters ATIF fields or extensions.
+5. **No official Node ATIF validator/SDK**; official schemas are record-level only → Ajv2020 + explicit document rules + Effect decoder; earlier official Python `atif` 2.0.0 CLI strict results on synthetic fixtures are historical (synthetic fixtures removed from the active tree in 0.5.0; current verification is real authorized snapshot replay).
+6. **Metadata-only is not schema-enforced by ATIF** (ATIF permits content/arguments/output) → producer allowlist + real-output redaction/allowlist verification in `scripts/verify-real.mjs`; omitted fields are `modified_fields` redactions; no raw content enters ATIF fields or extensions.
 7. **Old row-version gate lost** (public Durable 1.12.0 ignores `$v`/`record$v` on read); `storeSchemaVersion` unknown; `quick_check` dropped. No SQL gate/fallback was ported.
 
 ## Evidence
 
-- `modules/contract/fixtures/narrow.atif.jsonl` / `narrow-negative.atif.jsonl` and `modules/contract/fixtures/README.md` (official CLI strict results + decoder findings).
-- `modules/reader/test/*.test.mjs`, `modules/metrics/test/*.test.mjs`, `modules/contract/contract.test.mjs`, `modules/cli/cli.test.mjs`, `modules/extension/extension.test.mjs`, `modules/integration/consumer.test.mjs`.
-- `docs/research/2026-12-28/reuse.md` (reuse probes and comparison; owned by durable-reuse-max, not packed).
+- Active gate: `scripts/verify-real.mjs` (`PI_AUDIT_REAL_SPEC=<local spec> npm test`): static contract/source/pack invariants plus real authorized frozen SQLite(+WAL) replay; spec and snapshots stay local/private, no paths or raw values are printed.
+- Real replay evidence for 0.5.0: `docs/research/2026-12-30/real-arc-audit/producer-replay.md` (safe aggregates of the authorized 28.12/29.12 archives, newest worker snapshot and pointwise Arc 48 events in thread 1).
+- Historical synthetic suites and narrow fixtures were removed from the active tree in 0.5.0 and remain only in Git history (their results are not current verification).
+- `docs/research/2026-12-28/reuse.md` (reuse probes and comparison; owned by durable-reuse-max, not packed; historical synthetic-only record).
