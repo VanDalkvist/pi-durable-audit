@@ -1,0 +1,7 @@
+{
+  "arcId": "arc-000008",
+  "arcSha256": "d84f9c0f8c558bea8f0fe57c83cfc034a4f750eb85fc7da9b084b45a7bfddc76",
+  "loopId": "loop-000001",
+  "question": "Может ли фактический проход Pi Durable Audit 0.4.0 на реальных frozen SQLite+WAL архивах и снимке worker дать безопасные ATIF/факты без синтетических обязательных гейтов?",
+  "schemaVersion": 2
+}
