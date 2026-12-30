@@ -1,6 +1,6 @@
 # Producer replay on real authorized snapshots (0.4.0 → 0.5.0 gate)
 
-Arc 8 (`arc-000008`, loop-000001, turn-000001, run-000001). Real authorized frozen SQLite(+WAL) snapshots were read through the public `pi-durable-audit` path (reader → metrics → ATIF v2.0 → decoder). No synthetic test, fixture, mutation or constructed control was run. Snapshots, extracted copies and specs stayed in private local `/tmp` directories (`chmod 700`); only safe aggregates, SHA-256 values, numeric ids, counts, durations and tool names are recorded here. No raw session text, prompts, secrets, private paths or personal identifiers are published.
+Arc 8 (`arc-000008`, loop-000001, turn-000001, run-000001). Real authorized frozen SQLite(+WAL) snapshots were read through the public `pi-durable-audit` path (reader → metrics → ATIF v2.0 → decoder). No synthetic test, fixture, mutation or constructed control was run. Snapshots, extracted copies and specs stayed in private local temporary directories (`chmod 700`); only safe aggregates, SHA-256 values, numeric ids, counts, durations and tool names are recorded here. No raw session text, prompts, secrets, private paths or personal identifiers are published.
 
 ## Versions and inputs
 
@@ -13,19 +13,19 @@ Arc 8 (`arc-000008`, loop-000001, turn-000001, run-000001). Real authorized froz
 ## Commands (private inputs referenced by variables; values reproducible by SHA-256)
 
 ```sh
-shasum -a 256 "$HOME/Downloads/arc-loop-pi-raw-20261228-204633.zip"   # 08ac75d3…
-shasum -a 256 "$HOME/Downloads/arc-loop-pi-raw-20261229-230722.zip"   # e85a644d…
+shasum -a 256 "$ARC28_ARCHIVE"   # 08ac75d3…
+shasum -a 256 "$ARC29_ARCHIVE"   # e85a644d…
 # private extraction/copies (chmod 700 dir; originals untouched; no immutable=1):
-#   /tmp/pda-arc8/a28/store.sqlite(+wal)   -> SNAP28   (sha 59f0dc6f… / 67e433e6…)
-#   /tmp/pda-arc8/a29/store.sqlite(+wal)   -> SNAP29   (sha 8e5962fc… / 922938bd…)
-#   /tmp/pda-arc8/worker/store.sqlite(+wal)-> SNAPW    (sha 5831a6b2… / 04e0cbf3…)
-sqlite3 "file:/tmp/pda-arc8/check28/store.sqlite?mode=ro" "PRAGMA query_only=ON; PRAGMA integrity_check; SELECT count(*), count(DISTINCT conversation_id), min(id), max(id) FROM \"pi.harness.durable:entries\";"
+#   $SNAP28/store.sqlite(+wal)   -> SNAP28   (sha 59f0dc6f… / 67e433e6…)
+#   $SNAP29/store.sqlite(+wal)   -> SNAP29   (sha 8e5962fc… / 922938bd…)
+#   $SNAPW/store.sqlite(+wal)    -> SNAPW    (sha 5831a6b2… / 04e0cbf3…)
+sqlite3 "file:$CHECK28/store.sqlite?mode=ro" "PRAGMA query_only=ON; PRAGMA integrity_check; SELECT count(*), count(DISTINCT conversation_id), min(id), max(id) FROM \"pi.harness.durable:entries\";"
 
 # 1) 28.12, Arc 48 threads (7 threads)
 node modules/cli/bin.mjs audit --snapshot "$SNAP28" \
   --thread 27951 --thread 27937 --thread 28302 --thread 28336 --thread 30203 --thread 30217 --thread 30231 \
   --role 27951=main --role 27937=reviewer --role 28302=worker --role 28336=worker --role 30203=worker --role 30217=worker --role 30231=worker \
-  --max-threads 7 --max-entries-per-thread 500 --max-tasks-per-thread 512 > /tmp/pda-arc8/out/arc48-28.jsonl
+  --max-threads 7 --max-entries-per-thread 500 --max-tasks-per-thread 512 > "$OUT_DIR/arc48-28.jsonl"
 
 # 2) 29.12, Arc 51 windows from audit-scope.csv (after = first-1; upTo inclusive)
 node modules/cli/bin.mjs audit --snapshot "$SNAP29" \
@@ -33,7 +33,7 @@ node modules/cli/bin.mjs audit --snapshot "$SNAP29" \
   --role 72287=main --role 72249=worker --role 72257=worker --role 72265=reviewer \
   --max-threads 4 --max-entries-per-thread 500 --max-tasks-per-thread 512 \
   --range 72287:entries:72293:74880 --range 72249:entries:72271:73691 --range 72257:entries:72274:73689 --range 72265:entries:72277:74775 \
-  > /tmp/pda-arc8/out/arc51-29.jsonl
+  > "$OUT_DIR/arc51-29.jsonl"
 
 # 3) 29.12, Arc 54 windows
 node modules/cli/bin.mjs audit --snapshot "$SNAP29" \
@@ -41,18 +41,18 @@ node modules/cli/bin.mjs audit --snapshot "$SNAP29" \
   --role 72287=main --role 74924=reviewer --role 74932=reviewer \
   --max-threads 3 --max-entries-per-thread 500 --max-tasks-per-thread 512 \
   --range 72287:entries:74949:80241 --range 74924:entries:75370:80134 --range 74932:entries:75373:80132 \
-  > /tmp/pda-arc8/out/arc54-29.jsonl
+  > "$OUT_DIR/arc54-29.jsonl"
 
 # 4) newest worker snapshot, new Arc 19/20-related conversations
 node modules/cli/bin.mjs audit --snapshot "$SNAPW" \
   --thread 84258 --thread 84266 --thread 84274 --thread 84282 --thread 84344 --thread 89009 --thread 89017 --thread 89025 \
   --role 84258=worker --role 84266=worker --role 84274=worker --role 84282=reviewer --role 84344=worker --role 89009=reviewer --role 89017=reviewer --role 89025=reviewer \
-  --max-threads 8 --max-entries-per-thread 500 --max-tasks-per-thread 512 > /tmp/pda-arc8/out/arc19-20-worker.jsonl
+  --max-threads 8 --max-entries-per-thread 500 --max-tasks-per-thread 512 > "$OUT_DIR/arc19-20-worker.jsonl"
 
 # 5) pointwise Arc 48 events in thread 1 (example entry 28286; same for the nine listed ids)
 node modules/cli/bin.mjs audit --snapshot "$SNAP28" --thread 1 --role 1=main \
   --max-threads 1 --max-entries-per-thread 500 --max-tasks-per-thread 512 \
-  --range 1:entries:28285:28286 --range 1:tasks:0:1 > /tmp/pda-arc8/out/t1-28286.jsonl
+  --range 1:entries:28285:28286 --range 1:tasks:0:1 > "$OUT_DIR/t1-28286.jsonl"
 
 # continuation example (same allowlist/limits; ranges are carried by the token)
 TOKEN=$(node -e '…decoded.paging.continuation…') # local extract; printed only into argv, not published
@@ -60,7 +60,7 @@ node modules/cli/bin.mjs audit --snapshot "$SNAP29" --thread 72287 --role 72287=
   --max-threads 1 --max-entries-per-thread 500 --max-tasks-per-thread 512 --continuation "$TOKEN"
 
 # 0.5.0 real-path gate
-PI_AUDIT_REAL_SPEC=/tmp/pda-arc8/spec.json npm test
+PI_AUDIT_REAL_SPEC="$REAL_SPEC" npm test
 ```
 
 `CLI audit` self-validates each document (`validateAtifAuditDocument`), exit 0; every saved output was also decoded with `decodeAtifAuditDocument` (`ok: true`). The local spec (7 cases) and snapshot paths never enter Git; the gate prints only safe case summaries, SHA-256 values and counts.
@@ -144,7 +144,7 @@ The two `conversation` inputs (`28286`, `30190`) open an unterminated task phase
 
 ## 5) Verification gate result (0.5.0)
 
-`node scripts/verify-real.mjs --spec /tmp/pda-arc8/spec.json` → exit 0, `ok: true`, `static: {version: "0.5.0", packedFiles: 31}`, 7/7 real cases passed in about 22 s: 28.12 seven threads; 29.12 Arc 51 multi-thread window; Arc 51 lead continuation/compose; Arc 54 multi-thread window; Arc 54 lead continuation/compose; full thread `72287` continuation/compose; newest worker snapshot 8 threads. Each case checks source/main/WAL SHA-256 and snapshot-directory listing before/after (unchanged), no `pi-durable-audit-reader-*` temp leak, metadata-only redaction/allowlist in ATIF steps/actions and extension entries, byte-identical repeated reads, decoder self-validation, metrics vs. actual entries and `indexToolPairs` consistency, and phase duration consistency. `npm test` without a spec fails closed with `REAL_SNAPSHOT_REQUIRED` (no synthetic fallback).
+`node scripts/verify-real.mjs --spec "$REAL_SPEC"` → exit 0, `ok: true`, `static: {version: "0.5.0", packedFiles: 31}`, 7/7 real cases passed in about 22 s: 28.12 seven threads; 29.12 Arc 51 multi-thread window; Arc 51 lead continuation/compose; Arc 54 multi-thread window; Arc 54 lead continuation/compose; full thread `72287` continuation/compose; newest worker snapshot 8 threads. Each case checks source/main/WAL SHA-256 and snapshot-directory listing before/after (unchanged), no `pi-durable-audit-reader-*` temp leak, metadata-only redaction/allowlist in ATIF steps/actions and extension entries, byte-identical repeated reads, decoder self-validation, metrics vs. actual entries and `indexToolPairs` consistency, and phase duration consistency. `npm test` without a spec fails closed with `REAL_SNAPSHOT_REQUIRED` (no synthetic fallback).
 
 ## Findings, gaps and boundaries
 
